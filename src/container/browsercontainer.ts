@@ -26,7 +26,6 @@ import { getUID } from "../utils/uid"
 import { DrillPanel } from "../view/drillpanel"
 import { AnalysisPanel } from "../view/analysispanel"
 import { applyPhysicsParams } from "../utils/physicsparams"
-import { ResumeStore } from "../utils/resumestore"
 import { ResumeHandler } from "./resumehandler"
 import { t } from "../utils/i18n"
 import { TableConfig } from "../view/tableconfig"
@@ -310,6 +309,9 @@ export class BrowserContainer {
       return
     const relay = this.messageRelay
     const li = this.container.lobbyIndicator
+    if (this.container.isNetworkMatch()) {
+      li.onTableReconnect = () => this.broadcast(this.resumeHandler.begin())
+    }
     await li.init()
     const mc = li.getMessagingClient()
     if (!mc) return
@@ -341,31 +343,7 @@ export class BrowserContainer {
       })
     }
 
-    // Restore before connecting so the watermark filter is armed before any
-    // buffered replay can be delivered (subscribe above only registers the
-    // callback; messages start flowing once connectRelay() resolves).
-    if (this.wss && !this.replay) {
-      this.resumeHandler.tryResume()
-    }
-
-    await this.connectRelay()
-
-    if (this.wss) {
-      if (this.messageRelay instanceof MessagingMessageRelay && !this.replay) {
-        // One-shot handshake promise; the library retries the join handshake
-        // until accepted so it cannot hang.
-        await this.messageRelay.awaitBothJoined()
-      }
-      if (!this.first) {
-        this.broadcast(
-          new BeginEvent({
-            ruletype: this.ruletype,
-            tableSize: TableConfig.tableSizeFromUrl(),
-            version: VERSION.slice(2),
-          })
-        )
-      }
-    }
+    await this.connectAndStartMatch()
 
     if (this.replay) {
       this.startReplay(this.replay)
@@ -374,19 +352,38 @@ export class BrowserContainer {
     }
   }
 
-  netEvent(e: string, msgId?: string) {
-    ResumeStore.noteMsgId(msgId)
-    if (this.resumeHandler.shouldDropMessage(msgId)) {
-      return
+  private async connectAndStartMatch(): Promise<void> {
+    if (!this.wss) return
+    const recover = this.container.isNetworkMatch()
+    const marker = recover ? this.resumeHandler.begin() : undefined
+    await this.connectRelay()
+    if (marker) this.broadcast(marker)
+    if (this.messageRelay instanceof MessagingMessageRelay && !this.replay) {
+      await this.messageRelay.awaitBothJoined()
     }
-    const event = EventUtil.fromSerialised(e)
-    if (event.clientId === Session.getInstance().clientId) {
-      return
-    }
-    if (this.resumeHandler.shouldTrace()) {
-      this.resumeHandler.traceEvent(event)
-    }
+    if (recover) await this.resumeHandler.whenReady()
+    if (this.first || this.resumeHandler.isResumed()) return
+    this.broadcast(
+      new BeginEvent({
+        ruletype: this.ruletype,
+        tableSize: TableConfig.tableSizeFromUrl(),
+        version: VERSION.slice(2),
+      })
+    )
+  }
 
+  netEvent(e: string, msgId?: string) {
+    const event = EventUtil.fromSerialised(e)
+    if (this.container.isNetworkMatch()) {
+      for (const live of this.resumeHandler.receive(event, msgId)) {
+        this.enqueueNetEvent(live)
+      }
+    } else if (event.clientId !== Session.getInstance().clientId) {
+      this.enqueueNetEvent(event)
+    }
+  }
+
+  private enqueueNetEvent(event: GameEvent) {
     if (!Session.getInstance().vsNotificationShown) {
       this.container.notification.clear()
     }

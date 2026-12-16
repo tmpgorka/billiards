@@ -127,9 +127,13 @@ export class Aim extends ControllerBase {
         this.container.table.cue.aim.power * 1.2
       )
     }
-    const hitEvent = new HitEvent(this.container.table.serialiseHit())
+    const hitEvent = new HitEvent(
+      this.container.table.serialiseHit(),
+      this.container.isNetworkMatch()
+        ? `${Date.now()}-${Math.random().toString(36).slice(2)}`
+        : undefined
+    )
     this.container.sendEvent(hitEvent)
-    this.container.savePendingHit()
-    return new PlayShot(this.container)
+    return new PlayShot(this.container, hitEvent.shotId)
   }
 }

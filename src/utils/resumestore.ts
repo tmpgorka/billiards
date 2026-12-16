@@ -1,4 +1,5 @@
 import { Session } from "../network/client/session"
+import type { SettledMatch } from "../events/settledmatch"
 
 /** Snapshot of a settled turn boundary, persisted for post-refresh resume. */
 export interface PendingHit {
@@ -16,6 +17,7 @@ export interface ResumeEntry {
   score: { p1: number; p2: number; b: number; active: number }
   p1type: number
   pendingHit?: PendingHit
+  settled?: SettledMatch
   msgId?: string
 }
 
@@ -32,26 +34,37 @@ export class ResumeStore {
   }
 
   static save(entry: Omit<ResumeEntry, "msgId"> & { msgId?: string }): void {
-    globalThis.localStorage?.setItem(
-      ResumeStore.key(),
-      JSON.stringify({
-        ...entry,
-        msgId: entry.msgId ?? Session.getInstance().lastMsgId,
-      })
-    )
+    try {
+      globalThis.localStorage?.setItem(
+        ResumeStore.key(),
+        JSON.stringify({
+          ...entry,
+          msgId: entry.msgId ?? Session.getInstance().lastMsgId,
+        })
+      )
+    } catch {
+      // The network snapshot still works without storage.
+    }
   }
 
   static load(tableId: string): ResumeEntry | undefined {
-    const raw = globalThis.localStorage?.getItem(ResumeStore.key())
-    if (!raw) return undefined
-    const entry = JSON.parse(raw) as ResumeEntry
-    // Stale tab: same client started a fresh game since this entry was written
-    if (entry.tableId !== tableId) return undefined
-    return entry
+    try {
+      const raw = globalThis.localStorage?.getItem(ResumeStore.key())
+      if (!raw) return undefined
+      const entry = JSON.parse(raw) as ResumeEntry
+      // The same client may have started a new table since this was written.
+      return entry?.tableId === tableId ? entry : undefined
+    } catch {
+      return undefined
+    }
   }
 
   static clear(): void {
-    globalThis.localStorage?.removeItem(ResumeStore.key())
+    try {
+      globalThis.localStorage?.removeItem(ResumeStore.key())
+    } catch {
+      // Storage can be disabled for this page.
+    }
   }
 
   private static key(): string {

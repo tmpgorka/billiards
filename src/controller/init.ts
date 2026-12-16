@@ -61,12 +61,25 @@ export class Init extends ControllerBase {
       this.container.sendEvent(
         new BreakEvent(this.container.table.shortSerialise())
       )
-      return new Aim(this.container)
+      return this.startNetworkMatch(new Aim(this.container))
     }
-    return (
+    return this.startNetworkMatch(
       this.container.rules.initialController?.() ??
-      new PlaceBall(this.container)
+        new PlaceBall(this.container)
     )
+  }
+
+  private startNetworkMatch(next: Controller): Controller {
+    if (this.container.isNetworkMatch()) {
+      this.container.sendScoreUpdate(
+        0,
+        0,
+        0,
+        this.container.inferActivePlayer(next),
+        next.name
+      )
+    }
+    return next
   }
 
   override handleWatch(event: WatchEvent): Controller {

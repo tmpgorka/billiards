@@ -1,6 +1,7 @@
 import { Controller } from "../controller/controller"
 import { EventType } from "./eventtype"
 import { GameEvent } from "./gameevent"
+import type { SettledMatch } from "./settledmatch"
 
 export class ScoreEvent extends GameEvent {
   constructor(
@@ -8,7 +9,8 @@ export class ScoreEvent extends GameEvent {
     readonly p2: number,
     readonly b: number,
     readonly active: 0 | 1 | 2 = 0,
-    readonly p1type?: number
+    readonly p1type?: number,
+    readonly settled?: SettledMatch
   ) {
     super()
     this.type = EventType.SCORE
@@ -24,7 +26,8 @@ export class ScoreEvent extends GameEvent {
       json.p2,
       json.b,
       json.active ?? 0,
-      json.p1type
+      json.p1type,
+      json.settled
     )
   }
 }
