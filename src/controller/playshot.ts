@@ -1,6 +1,9 @@
 import { Controller, Input } from "./controller"
 import { ControllerBase } from "./controllerbase"
 import { Session } from "../network/client/session"
+import { Aim } from "./aim"
+import type { HitEvent } from "../events/hitevent"
+import type { TrialFrame } from "./trial-shot"
 import { Outcome } from "../model/outcome"
 
 const CAROM_RULES = ["sagu", "threecushion", "libre"]
@@ -15,7 +18,8 @@ export class PlayShot extends ControllerBase {
   }
   constructor(
     container,
-    private readonly shotId?: string
+    private readonly shotId?: string,
+    private readonly trial?: { frame: TrialFrame; hitEvent: HitEvent }
   ) {
     super(container)
     this.hit()
@@ -23,9 +27,44 @@ export class PlayShot extends ControllerBase {
 
   override onFirst() {
     this.container.table.cue.aimInputs?.animateSliderHit()
+    if (this.trial) this.container.trialControls?.rolling()
   }
 
-  override handleStationary(_) {
+  get isTrial(): boolean {
+    return !!this.trial
+  }
+
+  discardTrial(): Controller {
+    if (!this.trial) return this
+    const table = this.container.table
+    this.trial.frame.restore()
+    const aim = table.cue.aim.copy()
+    const next = new Aim(this.container)
+    table.cue.aim = aim
+    table.cue.moveTo(table.cueball.pos)
+    table.cue.updateAimInput()
+    return next
+  }
+
+  override handleStationary(_): Controller {
+    const trial = this.trial
+    if (!trial) return this.settle()
+    this.container.trialControls?.decide(
+      () => {
+        if (this.container.controller !== this) return
+        this.container.trialControls?.clear()
+        this.container.sendEvent(trial.hitEvent, trial.frame.initialPositions)
+        this.container.updateController(this.settle())
+      },
+      () => {
+        if (this.container.controller !== this) return
+        this.container.updateController(this.discardTrial())
+      }
+    )
+    return this
+  }
+
+  private settle(): Controller {
     const table = this.container.table
     const outcome = table.outcome
 

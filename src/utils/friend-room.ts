@@ -1,0 +1,80 @@
+export const ROOM_RULES = ["eightball", "nineball", "snooker", "threecushion"]
+const ROOM_ID = /^[a-f0-9]{32}$/
+
+export function normalizeNickname(value: unknown): string {
+  if (typeof value !== "string") return ""
+  return Array.from(
+    value
+      .replace(/[\p{Cc}\p{Bidi_Control}]/gu, "")
+      .normalize()
+      .trim()
+  )
+    .slice(0, 24)
+    .join("")
+}
+
+export function newRoomId(): string {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
+    byte.toString(16).padStart(2, "0")
+  ).join("")
+}
+
+export function friendRoomId(params: URLSearchParams): string | undefined {
+  const id = params.get("room") ?? ""
+  return ROOM_ID.test(id) ? id : undefined
+}
+
+export function inviteLink(
+  page: URL,
+  id: string,
+  rule: string,
+  advanced = false,
+  trials = false
+): URL {
+  const url = new URL("room.html", page)
+  url.searchParams.set("room", id)
+  url.searchParams.set("ruletype", rule)
+  url.searchParams.set("locale", "zh-TW")
+  if (advanced) url.searchParams.set("advancedAim", "true")
+  if (trials) url.searchParams.set("trialShots", "true")
+  // Allow the same local messaging override as the existing two-tab entry.
+  if (["localhost", "127.0.0.1"].includes(page.hostname)) {
+    const server = page.searchParams.get("websocketserver")
+    if (server) url.searchParams.set("websocketserver", server)
+  }
+  return url
+}
+
+export function friendMatchLink(
+  invite: URL,
+  nickname: string,
+  host: boolean
+): URL {
+  const room = friendRoomId(invite.searchParams)
+  if (!room) throw new Error("Invalid friend room")
+  const rule = invite.searchParams.get("ruletype") ?? ""
+  const game = new URL("index.html", invite)
+  const local = ["localhost", "127.0.0.1"].includes(invite.hostname)
+  const server =
+    (local && invite.searchParams.get("websocketserver")) ||
+    (local ? "ws://localhost" : "wss://billiards-network.onrender.com")
+  game.search = new URLSearchParams({
+    friendRoom: "true",
+    tableId: room,
+    ruletype: ROOM_RULES.includes(rule) ? rule : "eightball",
+    userId: room + (host ? "-1" : "-2"),
+    "opponent.userId": room + (host ? "-2" : "-1"),
+    userName: normalizeNickname(nickname),
+    websocketserver: server,
+    locale: "zh-TW",
+  }).toString()
+  if (host) game.searchParams.set("first", "true")
+  // Three-cushion has a separate legacy proximity-scoring mode. Room trials
+  // are optional and never change the official scoring rules.
+  if (rule === "threecushion") game.searchParams.set("practice", "false")
+  for (const option of ["advancedAim", "trialShots"]) {
+    if (invite.searchParams.get(option) === "true")
+      game.searchParams.set(option, "true")
+  }
+  return game
+}

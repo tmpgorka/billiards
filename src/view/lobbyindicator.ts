@@ -72,7 +72,8 @@ export class LobbyIndicator {
     replayMode: boolean,
     rules: Rules,
     onChatMessage?: (msg: string) => void,
-    messagingUrl?: string
+    messagingUrl?: string,
+    private readonly friendRoom = false
   ) {
     this.offlineHandler = () => {
       this.onChatMessage?.("🚫")
@@ -232,6 +233,12 @@ export class LobbyIndicator {
 
     const params = new URLSearchParams(globalThis.location?.search ?? "")
     this.currentTableId = params.get("tableId")
+    if (this.friendRoom) {
+      // Invitations are table-only: do not advertise player names or room
+      // IDs on the public lobby's presence stream.
+      this.updateDisplay()
+      return
+    }
 
     const tournamentId = Session.getInstance().tournamentId
     const presence: {
@@ -355,10 +362,10 @@ export class LobbyIndicator {
     this.updateCountDisplay()
     if (wasOnline && !online) {
       this.offlineAnnounced = true
-      this.onChatMessage?.("🔌")
+      this.onChatMessage?.(t("🔌"))
     } else if (!wasOnline && online && this.offlineAnnounced) {
       this.offlineAnnounced = false
-      this.onChatMessage?.("⚡")
+      this.onChatMessage?.(t("⚡"))
     }
   }
 
@@ -372,7 +379,7 @@ export class LobbyIndicator {
     this.element.setAttribute(
       "aria-label",
       challenged
-        ? `${this.element.textContent?.trim() ?? ""} CHALLENGE FROM ${this.challenger!.userName}`
+        ? `${this.element.textContent?.trim() ?? ""} ${t("CHALLENGE FROM {name}", { name: this.challenger!.userName })}`
         : (this.element.textContent?.trim() ?? "")
     )
 
@@ -418,7 +425,7 @@ export class LobbyIndicator {
     const entries = [...otherUsers.values()].sort()
 
     if (entries.length > 0) {
-      this.countElement.title = `Online:\n${entries.join("\n")}`
+      this.countElement.title = `${t("Online:")}\n${entries.join("\n")}`
     } else {
       this.countElement.removeAttribute("title")
     }
@@ -482,6 +489,8 @@ export class LobbyIndicator {
    *   re-challenge so returning to the lobby never joins an unaccepted game.
    */
   private getLobbyUrl(accept = false): string {
+    if (this.friendRoom)
+      return new URL("room.html", globalThis.location.href).href
     const url = new URL(LOBBY_URL)
     const session = Session.getInstance()
 

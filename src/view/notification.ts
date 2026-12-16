@@ -1,6 +1,6 @@
 import { id } from "../utils/dom"
 import { getLobbyUrl } from "../network/client/constants"
-import { t } from "../utils/i18n"
+import { gameMessage, t } from "../utils/i18n"
 
 export interface NotificationHighBreak {
   score: number
@@ -31,8 +31,15 @@ export type NotificationActionHandlers = Record<string, () => void>
  * dynamic text (scores, names) and idempotent for anything a local caller
  * already translated.
  */
+function escapeText(text: string): string {
+  return text
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+}
+
 function localizeText(text: string): string {
-  return t(text)
+  return escapeText(gameMessage(text))
 }
 
 /** Badges are plain text; action buttons carry their label as the only text
@@ -101,7 +108,7 @@ export class Notification {
     return `
       <div class="notification-banner">
         <div class="notification-text-group">
-          <div class="notification-subtext">${message}</div>
+          <div class="notification-subtext">${localizeText(message)}</div>
         </div>
       </div>
     `
@@ -126,11 +133,11 @@ export class Notification {
                 if (!data.subtext) return ""
                 const subtextClass =
                   data.type === "GameOver" ? " notification-subtext-light" : ""
-                return `<div class="notification-subtext${subtextClass}">${data.subtext}</div>`
+                return `<div class="notification-subtext${subtextClass}">${localizeText(data.subtext)}</div>`
               })()}
             </div>
           </div>
-          ${data.matchScore ? `<div class="notification-match-score">${data.matchScore}</div>` : ""}
+          ${data.matchScore ? `<div class="notification-match-score">${escapeText(data.matchScore)}</div>` : ""}
         </div>
         ${footerContentHtml}
         ${data.share ? this.renderShareButton() : ""}

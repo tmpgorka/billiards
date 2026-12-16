@@ -9,7 +9,9 @@ export class RejoinEvent extends GameEvent {
   constructor(
     clientResendFrom = "",
     serverResendFrom = "",
-    readonly recoveryId?: string
+    readonly recoveryId?: string,
+    readonly trialCount?: number,
+    readonly profile?: true
   ) {
     super()
     this.type = EventType.REJOIN
@@ -25,7 +27,9 @@ export class RejoinEvent extends GameEvent {
     const event = new RejoinEvent(
       json.clientResendFrom,
       json.serverResendFrom,
-      json.recoveryId
+      json.recoveryId,
+      json.trialCount,
+      json.profile === true ? true : undefined
     )
     return event
   }

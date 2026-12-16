@@ -1,3 +1,8 @@
+import { TrialBudget } from "../utils/trial-budget"
+import { TrialControls } from "../view/trial-controls"
+import { RejoinEvent } from "../events/rejoinevent"
+import { DirectionGuideView } from "../view/direction-guide"
+import { t } from "../utils/i18n"
 import { Input } from "../events/input"
 import { GameEvent } from "../events/gameevent"
 import { Session } from "../network/client/session"
@@ -90,6 +95,9 @@ export class Container {
   fastForwardActive: boolean = false
   examMode: boolean = false
   freeAim: boolean = false
+  readonly directionGuide?: DirectionGuideView
+  readonly trialBudget?: TrialBudget
+  readonly trialControls?: TrialControls
   readonly collaborationMode: boolean
   relay: MessageRelay | null = null
   scoreReporter: ScoreReporter | null = null
@@ -154,6 +162,22 @@ export class Container {
       !Session.isBotMode() &&
       !Session.isSpectator()
     this.view.presetsEnabled = !isTwoPlayer || this.collaborationMode
+    if (isTwoPlayer && config.trialShots) {
+      const { tableId, clientId } = Session.getInstance()
+      let storage: Storage | undefined
+      try {
+        storage = globalThis.localStorage
+      } catch {
+        /* storage disabled */
+      }
+      this.trialBudget = new TrialBudget(tableId, clientId, storage)
+      this.trialControls = new TrialControls()
+    }
+    if (isTwoPlayer && !this.freeAim && config.advancedAim) {
+      this.directionGuide = new DirectionGuideView()
+      this.directionGuide.hide()
+      this.view.scene.add(this.directionGuide.group)
+    }
     if (this.rules.rulename === "reveal" && this.view.reveal) {
       this.revealTracker = new RevealTracker(
         this.view.reveal,
@@ -199,7 +223,8 @@ export class Container {
       this.replayMode,
       this.rules,
       (msg) => this.chat.showMessage(msg),
-      config.messagingUrl
+      config.messagingUrl,
+      config.friendRoom
     )
     if (this.freeAim) {
       // "freeaim=true": hide the aim helper (no shot preview line) and apply
@@ -232,7 +257,7 @@ export class Container {
     this.broadcast(event)
   })
 
-  sendEvent(event: GameEvent) {
+  sendEvent(event: GameEvent, initialPositions?: number[]) {
     if (this.isNetworkMatch()) {
       if (event instanceof PlaceBallEvent) {
         this.nextPlacement = { pos: event.useStartPos ? event.pos : undefined }
@@ -243,7 +268,7 @@ export class Container {
         this.nextPlacement = undefined
       }
     }
-    this.recorder.record(event)
+    this.recorder.record(event, undefined, initialPositions)
     this.throttle.send(event)
   }
 
@@ -473,10 +498,16 @@ export class Container {
     if (this.rules.rulename !== "eightball" || session.p1type === 0) {
       return
     }
-    const typeLabel = session.p1type === 1 ? "solids" : "stripes"
-    const mySlot = session.playerIndex === 0 ? "p1Name" : "p2Name"
-    if (orderedNames[mySlot]) {
-      orderedNames[mySlot] = `${orderedNames[mySlot]}(${typeLabel})`
+    const firstGroup =
+      session.playerIndex === 0 ? session.p1type : 3 - session.p1type
+    for (const [slot, group] of [
+      ["p1Name", firstGroup],
+      ["p2Name", 3 - firstGroup],
+    ] as const) {
+      const name = orderedNames[slot]
+      if (name)
+        orderedNames[slot] =
+          `${name} (${t(group === 1 ? "solids" : "stripes")})`
     }
   }
 
@@ -490,8 +521,44 @@ export class Container {
     )
   }
 
+  spendTrial(): boolean {
+    if (this.recoveryInputBlocked || !(this.controller instanceof Aim))
+      return false
+    const count = this.trialBudget?.spend()
+    if (count === undefined) return false
+    // Metadata only: do not publish a trial's HIT, scores, or ball positions.
+    this.broadcast(new RejoinEvent("", "", undefined, count))
+    return true
+  }
+
+  refreshTrialControls(): void {
+    if (!this.trialBudget || !this.trialControls) return
+    if (this.recoveryInputBlocked) {
+      this.trialControls.clear()
+    } else if (this.controller instanceof Aim) {
+      this.trialControls.ready(this.trialBudget.remaining, () =>
+        this.inputQueue.push(new Input(0, "TrialShot"))
+      )
+    } else if (!(
+      this.controller instanceof PlayShot && this.controller.isTrial
+    )) {
+      this.trialControls.clear()
+    }
+  }
+
   setRecoveryInputBlocked(blocked: boolean): void {
     this.recoveryInputBlocked = blocked
+    if (
+      blocked &&
+      this.controller instanceof PlayShot &&
+      this.controller.isTrial
+    ) {
+      this.updateController(this.controller.discardTrial())
+      this.eventQueue = this.eventQueue.filter(
+        (e) => e.type !== EventType.STATIONARY
+      )
+    }
+    this.refreshTrialControls()
     this.inputQueue.length = 0
     this.table.cue.aimInputs?.setDisabled(
       blocked ||
@@ -614,6 +681,11 @@ export class Container {
     this.table.updateBallMesh(computedElapsed)
     this.view.update(computedElapsed, this.table.cue.aim)
     this.table.cue.update(computedElapsed)
+    if (this.controller instanceof Aim && !this.recoveryInputBlocked) {
+      this.directionGuide?.update(this.table)
+    } else {
+      this.directionGuide?.hide()
+    }
     this.particles.update(computedElapsed)
     if (!stateBefore && this.table.allStationary()) {
       this.eventQueue.push(new StationaryEvent())
@@ -725,6 +797,7 @@ export class Container {
       this.comment?.setVisible(isTwoPlayer)
 
       this.controller.onFirst()
+      this.refreshTrialControls()
       this.updateCueHit(controller)
       this.updatePointerTap(controller)
     }

@@ -5,6 +5,7 @@ import { PlayShot } from "./playshot"
 import { Replay } from "./replay"
 import { gameOverButtons } from "../utils/gameover"
 import { isFirstShot } from "../utils/utils"
+import { TrialFrame } from "./trial-shot"
 import { Camera } from "../view/camera"
 
 /**
@@ -20,7 +21,9 @@ export class Aim extends ControllerBase {
     const table = this.container.table
 
     table.cue.aimMode()
-    table.cue.showHelper(!this.container.freeAim)
+    table.cue.showHelper(
+      !this.container.freeAim && !this.container.directionGuide
+    )
     table.cueball = this.container.rules.cueball
     table.cue.aim.offset.set(0, 0, 0)
 
@@ -73,6 +76,8 @@ export class Aim extends ControllerBase {
         break
       case "SpaceUp":
         return this.playShot()
+      case "TrialShot":
+        return this.container.spendTrial() ? this.playShot(true) : this
       default:
         if (!this.commonKeyHandler(input)) {
           return this
@@ -112,7 +117,8 @@ export class Aim extends ControllerBase {
     )
   }
 
-  playShot() {
+  playShot(practice = false) {
+    const frame = practice ? new TrialFrame(this.container.table) : undefined
     this.container.inputQueue.length = 0
     this.container.view.minimap.hide()
     this.container.table.cue.aimInputs.setDisabled(true)
@@ -133,6 +139,8 @@ export class Aim extends ControllerBase {
         ? `${Date.now()}-${Math.random().toString(36).slice(2)}`
         : undefined
     )
+    if (frame)
+      return new PlayShot(this.container, hitEvent.shotId, { frame, hitEvent })
     this.container.sendEvent(hitEvent)
     return new PlayShot(this.container, hitEvent.shotId)
   }

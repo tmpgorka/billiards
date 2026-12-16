@@ -29,7 +29,11 @@ export class Recorder {
     return this.entries.map((e) => e.state)
   }
 
-  record(event: GameEvent, _recordOrigin = "unknown") {
+  record(
+    event: GameEvent,
+    _recordOrigin = "unknown",
+    initialPositions?: number[]
+  ) {
     let recordedEvent = event
     if (event.type === EventType.HIT) {
       recordedEvent = this.recordHitEvent(event as HitEvent)
@@ -42,7 +46,7 @@ export class Recorder {
       event.type === EventType.SCORE
     ) {
       this.entries.push({
-        state: this.container.table.shortSerialise(),
+        state: initialPositions ?? this.container.table.shortSerialise(),
         event: recordedEvent,
         pots: 0,
         isPartOfBreak: false,

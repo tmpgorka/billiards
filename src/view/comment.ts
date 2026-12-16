@@ -1,3 +1,4 @@
+import { t } from "../utils/i18n"
 import { Container } from "../container/container"
 import { getButton } from "../utils/dom"
 import { randomEmojis } from "../utils/utils"
@@ -63,7 +64,7 @@ export class Comment {
       const emojiMode = inputTextDiv.classList.toggle("emoji-mode")
       toggleChatMode.setAttribute(
         "aria-label",
-        emojiMode ? "Switch to text mode" : "Switch to emoji mode"
+        emojiMode ? "Switch to text mode" : t("Switch to emoji mode")
       )
       if (emojiMode) {
         this.populateEmojiList(emojiList)
@@ -91,7 +92,7 @@ export class Comment {
       button.type = "button"
       button.className = "chat-emoji"
       button.textContent = emoji
-      button.setAttribute("aria-label", `Send ${emoji}`)
+      button.setAttribute("aria-label", t("Send {emoji}", { emoji }))
       button.addEventListener("click", () => {
         this.container.chat.showMessage(emoji)
         this.container.sendChat(emoji)
@@ -126,7 +127,7 @@ export class Comment {
     inputTextDiv.classList.add("emoji-mode")
     document
       .getElementById("toggleChatMode")
-      ?.setAttribute("aria-label", "Switch to text mode")
+      ?.setAttribute("aria-label", t("Switch to text mode"))
     this.populateEmojiList(
       document.getElementById("chatEmojiList") as HTMLDivElement
     )
