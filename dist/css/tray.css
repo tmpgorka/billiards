@@ -171,3 +171,22 @@
   position: relative;
   top: -2px;
 }
+
+.trial-controls {
+  position: absolute;
+  z-index: 5;
+  bottom: 5rem;
+  left: 50%;
+  max-width: calc(100% - 2rem);
+  padding: 0.4rem 0.75rem;
+  border-radius: 0.5rem;
+  background: rgb(15 23 42 / 92%);
+  color: white;
+  text-align: center;
+  transform: translateX(-50%);
+}
+
+.trial-controls button {
+  min-height: 2rem;
+  margin: 0.15rem;
+}

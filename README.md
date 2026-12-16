@@ -442,3 +442,11 @@ Carom3D, ShootersPool
 [Slowden](https://slowden.com/games/tailuge-billiards/),
 [Foundplay](https://foundplay.io/games/billiards),
 [Damoang](https://damoang.net/lecture/11746)
+
+### 繁體中文好友房間
+
+由遊戲首頁的 **好友房間** 進入，或開啟 `dist/room.html`。房主輸入暱稱、選擇規則與房間選項，再把邀請連結分享給好友；好友從邀請頁輸入自己的暱稱。兩邊計分板會顯示各自設定的暱稱。
+
+- **進階預測線**：白線與圓圈標出首次接觸，藍色箭頭顯示母球方向或碰庫反彈，黃色箭頭顯示目標球方向。箭頭長度固定，不代表力道、旋轉、行進距離或停球位置。
+- **練習模式**：每人每個房間最多試打 10 次。球停後可以採用為正式一桿，或還原試打前的球局。還原不退回次數，重新整理後剩餘次數不會重設。未採用的試打不會進入比分、出桿紀錄或對手的畫面。
+- 在本機開發時，預設使用 `ws://localhost` 的訊息服務；如果 Nchan 在其他本機連接埠，可在開房頁附加 `?websocketserver=ws://localhost:PORT`。

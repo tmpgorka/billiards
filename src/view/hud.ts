@@ -1,3 +1,4 @@
+import { t } from "../utils/i18n"
 import { id } from "../utils/dom"
 
 export class Hud {
@@ -32,10 +33,18 @@ export class Hud {
     }
   }
 
-  private setHTML(element: HTMLElement | null, html: string) {
-    if (element) {
-      element.innerHTML = html
+  private scoreCell(element: HTMLElement | null, value: string, name?: string) {
+    if (!element) return
+    if (name) {
+      const label = document.createElement("div")
+      label.className = "hud-name"
+      label.textContent = name
+      element.append(label)
     }
+    const digits = document.createElement("div")
+    digits.className = "hud-value"
+    digits.textContent = value
+    element.append(digits)
   }
 
   updateBreak(score: number) {
@@ -44,7 +53,7 @@ export class Hud {
     this.setText(this.middleElement, "")
     if (score > 0 && this.breakElement) {
       this.breakElement.textContent = ""
-      this.breakElement.appendChild(document.createTextNode("Break"))
+      this.breakElement.appendChild(document.createTextNode(t("Break")))
       this.breakElement.appendChild(document.createElement("br"))
       this.breakElement.appendChild(document.createTextNode(score.toString()))
     } else {
@@ -76,35 +85,12 @@ export class Hud {
     const p1Str = p1Star ? `${p1}⭐` : `${p1}`
     const p2Str = p2Star ? `⭐${p2}` : `${p2}`
 
-    if (p1Name && p2Name) {
-      this.setHTML(
-        this.p1Element,
-        `<div class="hud-name">${p1Name}</div><div class="hud-value">${p1Str}</div>`
-      )
-      this.setHTML(
-        this.p2Element,
-        `<div class="hud-name">${p2Name}</div><div class="hud-value">${p2Str}</div>`
-      )
-      this.setHTML(
-        this.middleElement,
-        `<div class="hud-name">:</div><div class="hud-value"></div>`
-      )
-    } else if (p1Name) {
-      this.setHTML(
-        this.p1Element,
-        `<div class="hud-name">${p1Name}</div><div class="hud-value">${p1Str}</div>`
-      )
-    } else if (p2Name) {
-      this.setHTML(
-        this.p2Element,
-        `<div class="hud-name">${p2Name}</div><div class="hud-value">${p2Str}</div>`
-      )
-    } else {
-      this.setHTML(this.p1Element, `<div class="hud-value">${p1Str}</div>`)
-    }
+    if (p1Name || !p2Name) this.scoreCell(this.p1Element, p1Str, p1Name)
+    if (p2Name) this.scoreCell(this.p2Element, p2Str, p2Name)
+    if (p1Name && p2Name) this.scoreCell(this.middleElement, "", ":")
 
     if (b > 0) {
-      this.setText(this.breakElement, `Break: ${b}`)
+      this.setText(this.breakElement, t("Break: {score}", { score: b }))
     }
   }
 }

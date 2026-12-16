@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>好友房間｜撞球</title>
+    <link rel="stylesheet" href="css/friend-room.css" />
+    <script src="friendroom.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <p><a href="index.html?locale=zh-TW">返回遊戲首頁</a></p>
+      <h1>建立好友房間</h1>
+      <form id="room-form">
+        <label for="nickname">玩家暱稱</label>
+        <input
+          type="text"
+          id="nickname"
+          name="nickname"
+          autocomplete="nickname"
+          required
+          maxlength="48"
+        />
+        <fieldset id="settings">
+          <legend>房間設定</legend>
+          <label for="rule">比賽項目</label>
+          <select id="rule" name="rule">
+            <option value="eightball">八號球</option>
+            <option value="nineball">九號球</option>
+            <option value="snooker">司諾克</option>
+            <option value="threecushion">三顆星</option>
+          </select>
+          <label
+            ><input
+              type="checkbox"
+              name="advancedAim"
+            />啟用進階預測線（只顯示碰撞與反彈方向）</label
+          >
+          <label
+            ><input
+              type="checkbox"
+              name="trialShots"
+            />啟用練習模式（每人每場可試打 10 次）</label
+          >
+        </fieldset>
+        <button id="room-submit" type="submit">建立房間</button>
+      </form>
+      <section id="room-links" hidden>
+        <h2>房間已建立</h2>
+        <label for="invite-link">複製邀請連結給好友</label>
+        <input id="invite-link" type="url" readonly />
+        <a id="host-link" href="index.html">以房主身分進入</a>
+      </section>
+    </main>
+  </body>
+</html>

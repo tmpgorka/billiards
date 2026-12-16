@@ -29,6 +29,8 @@ import { applyPhysicsParams } from "../utils/physicsparams"
 import { ResumeHandler } from "./resumehandler"
 import { t } from "../utils/i18n"
 import { TableConfig } from "../view/tableconfig"
+import { normalizeNickname } from "../utils/friend-room"
+import { RejoinEvent } from "../events/rejoinevent"
 import { VERSION } from "../utils/version"
 
 /**
@@ -73,12 +75,20 @@ export class BrowserContainer {
   speedrun: boolean = false
   localMesh: boolean = false
   freeAim: boolean = false
+  private readonly advancedAim: boolean
+  private readonly trialShots: boolean
   collaborationMode: boolean = false
   raceTo: number | null = null
   readonly botDelay: number = 500
+  private readonly friendRoom: boolean
+
   constructor(canvas3d, params) {
     this.now = Date.now()
-    this.playername = params.get("userName") ?? "Anon"
+    this.friendRoom = params.get("friendRoom") === "true"
+    const nickname = params.get("userName")
+    this.playername = this.friendRoom
+      ? normalizeNickname(nickname) || "Anon"
+      : (nickname ?? "Anon")
     this.tableId = params.get("tableId") ?? "default"
     this.clientId = params.get("userId") ?? getUID()
     this.replay = params.get("state")
@@ -102,6 +112,8 @@ export class BrowserContainer {
     this.speedrun = params.has("speedrun")
     this.localMesh = params.has("localmesh")
     this.freeAim = params.get("freeaim") === "true"
+    this.trialShots = this.friendRoom && params.get("trialShots") === "true"
+    this.advancedAim = this.friendRoom && params.get("advancedAim") === "true"
     this.collaborationMode = params.get("collaboration") === "true"
     SnookerConfig.reds = Number.parseInt(params.get("reds") ?? "15") || 15
     ThreeCushionConfig.raceTo =
@@ -171,6 +183,9 @@ export class BrowserContainer {
         replay: !!this.replay,
       },
       freeAim: this.freeAim,
+      advancedAim: this.advancedAim,
+      trialShots: this.trialShots,
+      friendRoom: this.friendRoom,
       collaborationMode: this.collaborationMode,
     }
     return new Container(config)
@@ -203,7 +218,7 @@ export class BrowserContainer {
     this.container.notify({
       type: "Info",
       title: this.ruletype,
-      subtext: `Playing vs 🦞 ${this.botName}`,
+      subtext: t("Playing vs 🦞 {name}", { name: this.botName }),
       extra: "You first",
     } as const)
   }
@@ -323,7 +338,13 @@ export class BrowserContainer {
       mc,
       this.tableId,
       () => li.setOpponentOnline(false),
-      () => li.setOpponentOnline(true),
+      () => {
+        li.setOpponentOnline(true)
+        // On a new opponent socket, refresh the nickname outside the public
+        // lobby. Long games may no longer have the original join in history.
+        if (this.friendRoom)
+          this.broadcast(new RejoinEvent("", "", undefined, undefined, true))
+      },
       () => li.setOpponentOnline(true)
     )
   }
@@ -374,6 +395,39 @@ export class BrowserContainer {
 
   netEvent(e: string, msgId?: string) {
     const event = EventUtil.fromSerialised(e)
+    if (this.friendRoom && this.container.isNetworkMatch()) {
+      const session = Session.getInstance()
+      const name = normalizeNickname(event.playername)
+      if (
+        event.clientId === session.opponentClientId &&
+        name &&
+        name !== session.opponentName
+      ) {
+        session.opponentName = name
+        this.container.view.portraits.refresh()
+        const { p1, p2 } = session.orderedScoresForHud()
+        this.container.updateScoreHud(
+          p1,
+          p2,
+          session.currentBreak,
+          undefined,
+          false
+        )
+      }
+    }
+    if (
+      event instanceof RejoinEvent &&
+      (event.profile || event.trialCount !== undefined)
+    ) {
+      if (
+        event.trialCount !== undefined &&
+        event.clientId === Session.getInstance().clientId
+      ) {
+        this.container.trialBudget?.merge(event.trialCount)
+        this.container.refreshTrialControls()
+      }
+      return
+    }
     if (this.container.isNetworkMatch()) {
       for (const live of this.resumeHandler.receive(event, msgId)) {
         this.enqueueNetEvent(live)
@@ -402,7 +456,11 @@ export class BrowserContainer {
       if (names.p1Name && names.p2Name) {
         this.container.notifyLocal({
           type: "Info",
-          title: `${this.ruletype}, ${names.p1Name} vs ${names.p2Name}`,
+          title: t("{rule}, {p1} vs {p2}", {
+            rule: t(this.ruletype),
+            p1: names.p1Name,
+            p2: names.p2Name,
+          }),
           extra:
             this.ruletype === "threecushion" || this.ruletype === "libre"
               ? t("Race to: {score}", { score: ThreeCushionConfig.raceTo })

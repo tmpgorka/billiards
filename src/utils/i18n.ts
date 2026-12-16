@@ -85,6 +85,114 @@ const translations: Record<Locale, Record<string, string>> = {
   // 母球 (cue ball), 自由球 (ball in hand), 出桿 (stroke), 單桿 (a break/run).
   zh: {
     Hit: "擊球",
+    eightball: "八號球",
+    nineball: "九號球",
+    snooker: "司諾克",
+    threecushion: "三顆星",
+    sagu: "四球",
+    libre: "自由球局",
+    solids: "實心球",
+    stripes: "條紋球",
+    Shot: "出桿",
+    "{count} pot": "進球 {count} 顆",
+    "{count} pots": "進球 {count} 顆",
+    "break({score})": "單桿得分（{score}）",
+    "Whole Game": "整場比賽",
+    "hi score": "最高分",
+    Break: "單桿得分",
+    "Break: {score}": "單桿得分：{score}",
+    "Friend room": "好友房間",
+    "Shot history": "出桿紀錄",
+    "Earlier shots": "查看較早的出桿",
+    "Later shots": "查看較新的出桿",
+    "{rule}, {p1} vs {p2}": "{rule}：{p1} 對 {p2}",
+    "No ball hit": "未碰到任何目標球",
+    "Cue ball potted": "母球落袋",
+    "White potted": "白球落袋",
+    "Wrong ball hit first": "母球先碰到錯誤的目標球",
+    "Wrong group hit first": "母球先碰到對方花色的球",
+    "No cushion after contact": "碰球後未進球，也沒有球碰庫",
+    "Hitting the 8-ball first is a foul": "此時先碰八號球屬於犯規",
+    "Must hit 8-ball first": "必須先碰八號球",
+    "8-ball pocketed on foul": "犯規時打進八號球",
+    "opponent conceded": "對手認輸",
+    "You conceded": "你已認輸",
+    "System error": "系統錯誤",
+    "please return to lobby": "請返回大廳",
+    "Black respotted": "黑球已重置",
+    "Scores level — ball in hand from the D": "雙方同分，可在 D 區內擺放母球",
+    "Hit red instead of colour": "應打彩球，卻先碰到紅球",
+    "Red potted instead of colour": "應打進彩球，卻打進紅球",
+    "Hit {ball} instead of red": "應打紅球，卻先碰到{ball}",
+    "Potted {balls}": "打進了{balls}",
+    "Potted {ball} instead of {target}": "應打進{target}，卻打進{ball}",
+    Yellow: "黃球",
+    Green: "綠球",
+    Brown: "棕球",
+    Blue: "藍球",
+    Pink: "粉紅球",
+    Black: "黑球",
+    red: "紅球",
+    "Ball {id}": "{id} 號球",
+    "Foul ({points} points)": "犯規（{points} 分）",
+    "Foul: Contacted the opponent's cue ball!": "犯規：碰到對手的母球",
+    "Foul: No ball hit": "犯規：未碰到任何球",
+    "Target Reached": "已達目標分數",
+    "Declare win or continue break": "可宣告勝利，或繼續出桿",
+    "game will end": "比賽將結束",
+    "opponent will win": "對手將獲勝",
+    "Score: {score}": "得分：{score}",
+    "(Avg: {avg} - {innings} inn)": "（平均 {avg}，共 {innings} 局）",
+    "Player 1": "玩家一",
+    "Player 2": "玩家二",
+    "Playing vs 🦞 {name}": "與 🦞 {name} 對戰",
+    "🔌": "🔌 對手已斷線",
+    "⚡": "⚡ 對手已重新連線",
+    Close: "關閉",
+    "Clear debug log": "清除除錯紀錄",
+    "Chat input": "聊天輸入",
+    "Chat message input": "輸入聊天訊息",
+    "Emoji messages": "表情符號",
+    "Send chat message": "傳送聊天訊息",
+    "Switch to emoji mode": "切換至表情符號",
+    "Switch to text mode": "切換至文字",
+    "Close chat input": "關閉聊天輸入",
+    "Hit cue ball": "出桿",
+    "tilt angle": "球桿角度",
+    "Cue elevation": "球桿仰角",
+    "power slider": "力道",
+    menu: "選單",
+    Menu: "選單",
+    comment: "留言",
+    Comment: "留言",
+    diagram: "球路圖",
+    Diagram: "球路圖",
+    fullscreen: "全螢幕",
+    Fullscreen: "全螢幕",
+    "fast forward": "快轉",
+    "Fast forward": "快轉",
+    concede: "認輸",
+    "shot analysis": "出桿分析",
+    "Shot analysis": "出桿分析",
+    "chromeless (L)": "隱藏介面（L）",
+    "Toggle chromeless mode": "切換介面顯示",
+    help: "說明",
+    Help: "說明",
+    view: "視角",
+    "Toggle camera view": "切換視角",
+    "Decline challenge": "拒絕挑戰",
+    Lobby: "大廳",
+    "Multiplayer Lobby": "多人對戰大廳",
+    "Online:": "在線玩家：",
+    "CHALLENGE FROM {name}": "{name} 發來挑戰",
+    "Send {emoji}": "傳送 {emoji}",
+    "Practice shot": "試打",
+    "Practice shots remaining: {count}": "剩餘試打：{count} 次",
+    "Use this shot": "採用為正式一桿",
+    "Restore table": "恢復試打前球局",
+    "Practice shot in progress": "正在試打，不影響正式球局",
+    "Practice shot finished. Use the result or restore the table.":
+      "試打已結束。可採用結果，或恢復試打前的球局。",
     // 擺球 is how Taiwanese players say "place a ball", so the label reads as
     // one phrase and keeps no line break: split 放置 / 母球 reads like a caption
     // and 放置 alone is stiffer than the billiards-native verb.
@@ -242,11 +350,60 @@ export function t(
   params?: Record<string, string | number>
 ): string {
   const locale = currentLocale()
-  const template = (locale && translations[locale]?.[key]) || key
+  const dictionary = locale ? translations[locale] : undefined
+  const template =
+    dictionary && Object.prototype.hasOwnProperty.call(dictionary, key)
+      ? dictionary[key]
+      : key
   if (!params) return template
   return template.replace(/\{(\w+)\}/g, (match, name) =>
     name in params ? String(params[name]) : match
   )
+}
+
+/** Localize older wire-format game messages without changing their stored keys. */
+export function gameMessage(message: string): string {
+  if (currentLocale() !== "zh") return t(message)
+  const flat = t(message)
+  if (flat !== message) return flat
+  const foul = /^Foul \((\d+) points\)$/.exec(message)
+  if (foul) return t("Foul ({points} points)", { points: foul[1] })
+  const hit = /^Hit (\w+|Ball \d+) instead of red$/.exec(message)
+  if (hit) return t("Hit {ball} instead of red", { ball: colourLabel(hit[1]) })
+  const pot = /^Potted (.+?)(?: instead of (.+))?$/.exec(message)
+  if (pot) {
+    const balls = pot[1].split(", ").map(colourLabel).join("、")
+    return pot[2]
+      ? t("Potted {ball} instead of {target}", {
+          ball: balls,
+          target: colourLabel(pot[2]),
+        })
+      : t("Potted {balls}", { balls })
+  }
+  return message
+}
+
+function colourLabel(label: string): string {
+  const ball = /^Ball (\d+)$/.exec(label)
+  return ball ? t("Ball {id}", { id: ball[1] }) : t(label)
+}
+
+export function localizeGameControls(root: ParentNode): void {
+  for (const element of root.querySelectorAll<HTMLElement>(
+    "[data-game-text]"
+  )) {
+    element.textContent = t(element.dataset.gameText!)
+  }
+  for (const element of root.querySelectorAll(
+    "[title], [aria-label], [placeholder]"
+  )) {
+    for (const attribute of ["title", "aria-label", "placeholder"]) {
+      const original = element.getAttribute(attribute)?.split("\n")[0]
+      if (!original) continue
+      const translated = t(original)
+      if (translated !== original) element.setAttribute(attribute, translated)
+    }
+  }
 }
 
 if (typeof document !== "undefined") {

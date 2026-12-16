@@ -135,7 +135,7 @@ export abstract class ControllerBase extends Controller {
         )
         return true
       case "KeyAUp":
-        if (!this.container.freeAim) {
+        if (!this.container.freeAim && !this.container.directionGuide) {
           cue.toggleHelper()
         }
         return true

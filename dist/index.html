@@ -182,6 +182,7 @@
               <a href="https://billiards.tailuge.workers.dev/map/">Map</a>
               <a href="https://billiards.tailuge.workers.dev/reveal/">Reveal</a>
               <a href="https://billiards.tailuge.workers.dev/lobby">Lobby</a>
+              <a href="room.html" data-game-text="Friend room">Friend room</a>
             </nav>
           </section>
           <details class="about-section" id="controls" open>
@@ -892,6 +893,12 @@
         <div class="nav-btn btn-left" id="trayLeft">❮</div>
         <div class="ball-tray-list" id="ballTrayList"></div>
         <div class="nav-btn btn-right" id="trayRight">❯</div>
+      </div>
+      <div id="trialControls" class="trial-controls" hidden>
+        <span id="trialStatus" aria-live="polite"></span>
+        <button id="trialStart" type="button" hidden>Practice shot</button>
+        <button id="trialAccept" type="button" hidden>Use this shot</button>
+        <button id="trialDiscard" type="button" hidden>Restore table</button>
       </div>
       <div id="trayTimer" class="tray-timer" hidden></div>
       <div class="tray-score-container">
