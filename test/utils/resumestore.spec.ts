@@ -79,6 +79,6 @@ describe("ResumeStore", () => {
   it("returns undefined for corrupt storage content", () => {
     localStorage.setItem("resume.client-a", "{not json")
 
-    expect(() => ResumeStore.load("table-1")).toThrow()
+    expect(ResumeStore.load("table-1")).toBeUndefined()
   })
 })

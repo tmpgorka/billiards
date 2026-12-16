@@ -5,6 +5,7 @@ import {
   ChatMessage,
 } from "@tailuge/messaging"
 import { Session } from "../network/client/session"
+import { RecoveryTransport } from "../network/client/recoverytransport"
 import { Rules } from "../controller/rules/rules"
 import { id } from "../utils/dom"
 import { LOBBY_URL } from "../network/client/constants"
@@ -21,6 +22,7 @@ export class LobbyIndicator {
   private readonly iconElement: HTMLElement | null
   private readonly totalElement: HTMLElement | null
   private readonly challengePill: HTMLElement | null
+  onTableReconnect?: () => void
   private messagingClient: MessagingClient | null = null
   private initPromise: Promise<void> | null = null
   private lobby: Lobby | null = null
@@ -214,7 +216,12 @@ export class LobbyIndicator {
 
     const userId = Session.getInstance().clientId
 
+    const transport = new RecoveryTransport(this.messagingUrl, {
+      slimPresence: true,
+    })
+    transport.onTableReconnect = () => this.onTableReconnect?.()
     this.messagingClient = new MessagingClient({
+      nchan: transport,
       baseUrl: this.messagingUrl,
       // Presence frames are the bulk of the lobby's traffic; slimPresence sends
       // them in the server's compact name-table form instead of full JSON.

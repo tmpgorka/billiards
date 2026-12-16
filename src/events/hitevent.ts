@@ -5,7 +5,10 @@ import { Controller } from "../controller/controller"
 export class HitEvent extends GameEvent {
   tablejson
 
-  constructor(tablejson) {
+  constructor(
+    tablejson,
+    readonly shotId?: string
+  ) {
     super()
     this.type = EventType.HIT
     this.tablejson = tablejson
@@ -16,7 +19,7 @@ export class HitEvent extends GameEvent {
   }
 
   static fromJson(json) {
-    const event = new HitEvent(json.tablejson)
+    const event = new HitEvent(json.tablejson, json.shotId)
     return event
   }
 }

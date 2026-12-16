@@ -14,7 +14,10 @@ export class WatchShot extends ControllerBase {
   override get name(): string {
     return "WatchShot"
   }
-  constructor(container, _hitEvent?: HitEvent) {
+  constructor(
+    container,
+    readonly hitEvent?: HitEvent
+  ) {
     super(container)
     this.container.sound.lastOutcomeTime = -1
     this.container.table.outcome = []

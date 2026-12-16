@@ -46,11 +46,15 @@ import { WatchAim } from "../controller/watchaim"
 import { WatchShot } from "../controller/watchshot"
 import { BallTray } from "../view/ball-tray"
 import { ExportUtils } from "../utils/export-utils"
-import { ResumeStore } from "../utils/resumestore"
 import { share, shorten } from "../utils/shorten"
 import { RevealTracker } from "../utils/revealtracker"
 import { Rack } from "../utils/rack"
 import { TableGeometry } from "../view/tablegeometry"
+import { EventType } from "../events/eventtype"
+import { PlaceBallEvent } from "../events/placeballevent"
+import { State } from "../model/ball"
+import { Snooker } from "../controller/rules/snooker"
+import type { Position, SettledMatch } from "../events/settledmatch"
 
 type ActivePlayer = 0 | 1 | 2
 
@@ -105,6 +109,8 @@ export class Container {
   private wasReplay: boolean = false
   private revealTracker: RevealTracker | null = null
   private saguStartAnnounced = false
+  private recoveryInputBlocked = false
+  private nextPlacement?: { pos?: Position }
 
   lastShotInit?: string
   lastShotData?: string
@@ -226,7 +232,17 @@ export class Container {
     this.broadcast(event)
   })
 
-  sendEvent(event) {
+  sendEvent(event: GameEvent) {
+    if (this.isNetworkMatch()) {
+      if (event instanceof PlaceBallEvent) {
+        this.nextPlacement = { pos: event.useStartPos ? event.pos : undefined }
+      } else if (
+        event.type === EventType.STARTAIM ||
+        event.type === EventType.HIT
+      ) {
+        this.nextPlacement = undefined
+      }
+    }
     this.recorder.record(event)
     this.throttle.send(event)
   }
@@ -464,72 +480,78 @@ export class Container {
     }
   }
 
+  isNetworkMatch(): boolean {
+    const session = Session.getInstance()
+    return (
+      !this.isSinglePlayer &&
+      !this.replayMode &&
+      !session.botMode &&
+      !session.spectator
+    )
+  }
+
+  setRecoveryInputBlocked(blocked: boolean): void {
+    this.recoveryInputBlocked = blocked
+    this.inputQueue.length = 0
+    this.table.cue.aimInputs?.setDisabled(
+      blocked ||
+        !(
+          this.controller instanceof Aim || this.controller instanceof PlaceBall
+        )
+    )
+  }
+
   sendScoreUpdate(
     p1: number,
     p2: number,
     b: number,
     active?: ActivePlayer,
-    nextControllerName?: string
+    nextControllerName?: string,
+    shotId?: string
   ) {
     const activePlayer = active ?? this.inferActivePlayer()
-    if (nextControllerName && !this.isSinglePlayer) {
-      this.saveResumeEntry(nextControllerName, p1, p2, b, activePlayer)
-    }
+    const settled =
+      nextControllerName && this.isNetworkMatch()
+        ? this.settledMatch(nextControllerName, shotId)
+        : undefined
     const changed =
       this.hudScores.p1 !== p1 ||
       this.hudScores.p2 !== p2 ||
       Session.getInstance().currentBreak !== b ||
       this.hudActivePlayer !== activePlayer
     this.updateScoreHud(p1, p2, b, activePlayer)
-    if (changed) {
-      this.sendEvent(new ScoreEvent(p1, p2, b, activePlayer))
+    // The board and turn can change without any change to the score digits.
+    if (changed || settled) {
+      this.sendEvent(
+        new ScoreEvent(p1, p2, b, activePlayer, undefined, settled)
+      )
     }
   }
 
-  /** Persist a turn-boundary snapshot for post-refresh resume. Only called
-   * in networked two-player games (not single player, bot, replay or
-   * spectator). Unconditional: a turn can settle without the score digits
-   * changing, so this must not be gated on the `changed` check. */
-  savePendingHit() {
-    if (this.replayMode || Session.isSpectator() || Session.isBotMode()) {
-      return
-    }
+  private settledMatch(nextController: string, shotId?: string): SettledMatch {
     const session = Session.getInstance()
-    const entry = ResumeStore.load(session.tableId)
-    if (!entry) {
-      return
+    const placement = this.nextPlacement
+    this.nextPlacement = undefined
+    return {
+      shotId,
+      table: this.table.serialise(),
+      pocketed: this.table.balls
+        .filter((ball) => ball.state === State.InPocket)
+        .map((ball) => ball.id),
+      p1type:
+        session.playerIndex === 1 && session.p1type
+          ? 3 - session.p1type
+          : session.p1type,
+      placeBall: nextController === "PlaceBall" || placement ? true : undefined,
+      placement: placement?.pos,
+      snooker:
+        this.rules instanceof Snooker && nextController === "Aim"
+          ? {
+              targetIsRed: this.rules.targetIsRed,
+              previousPotRed: this.rules.previousPotRed,
+            }
+          : undefined,
     }
-    const aim = this.table.cue.aim
-    ResumeStore.save({
-      ...entry,
-      pendingHit: {
-        cueBallId: this.table.balls.indexOf(this.table.cueball),
-        angle: aim.angle,
-        power: aim.power,
-        offset: { x: aim.offset.x, y: aim.offset.y, z: aim.offset.z },
-        elevation: aim.elevation,
-      },
-    })
-  }
-
-  private saveResumeEntry(
-    controller: string,
-    p1: number,
-    p2: number,
-    b: number,
-    active: ActivePlayer
-  ) {
-    if (this.replayMode || Session.isSpectator() || Session.isBotMode()) {
-      return
-    }
-    const session = Session.getInstance()
-    ResumeStore.save({
-      tableId: session.tableId,
-      controller,
-      tablejson: this.table.serialise(),
-      score: { p1, p2, b, active },
-      p1type: session.p1type,
-    })
   }
 
   notify(data: NotificationData | string, duration?: number) {
@@ -610,6 +632,8 @@ export class Container {
       const inputs = this.keyboard.getEvents()
       inputs.forEach((i) => this.inputQueue.push(i))
     }
+
+    if (this.recoveryInputBlocked) this.inputQueue.length = 0
 
     while (this.inputQueue.length > 0) {
       this.lastEventTime = this.last

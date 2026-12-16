@@ -13,7 +13,10 @@ export class PlayShot extends ControllerBase {
   override get name() {
     return "PlayShot"
   }
-  constructor(container) {
+  constructor(
+    container,
+    private readonly shotId?: string
+  ) {
     super(container)
     this.hit()
   }
@@ -42,7 +45,14 @@ export class PlayShot extends ControllerBase {
 
     const b = this.container.rules.currentBreak
     const active = this.container.inferActivePlayer(nextController)
-    this.container.sendScoreUpdate(s1, s2, b, active, nextController.name)
+    this.container.sendScoreUpdate(
+      s1,
+      s2,
+      b,
+      active,
+      nextController.name,
+      this.shotId
+    )
 
     const isPartOfBreak = this.container.rules.isPartOfBreak(outcome)
     const isEndOfGame = this.container.rules.isEndOfGame(outcome)

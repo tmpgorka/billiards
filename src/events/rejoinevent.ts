@@ -6,7 +6,11 @@ export class RejoinEvent extends GameEvent {
   clientResendFrom
   serverResendFrom
 
-  constructor(clientResendFrom = "", serverResendFrom = "") {
+  constructor(
+    clientResendFrom = "",
+    serverResendFrom = "",
+    readonly recoveryId?: string
+  ) {
     super()
     this.type = EventType.REJOIN
     this.clientResendFrom = clientResendFrom
@@ -18,7 +22,11 @@ export class RejoinEvent extends GameEvent {
   }
 
   static fromJson(json) {
-    const event = new RejoinEvent(json.clientResendFrom, json.serverResendFrom)
+    const event = new RejoinEvent(
+      json.clientResendFrom,
+      json.serverResendFrom,
+      json.recoveryId
+    )
     return event
   }
 }

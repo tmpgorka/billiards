@@ -1,4 +1,4 @@
-import { MessagingClient } from "@tailuge/messaging"
+import { MessagingClient, NchanClient } from "@tailuge/messaging"
 import { LobbyIndicator } from "../../src/view/lobbyindicator"
 import { initDom } from "./dom"
 import { Session } from "../../src/network/client/session"
@@ -6,6 +6,7 @@ import { LOBBY_URL } from "../../src/network/client/constants"
 
 // Mock the @tailuge/messaging module
 jest.mock("@tailuge/messaging", () => ({
+  ...jest.requireActual("@tailuge/messaging"),
   MessagingClient: jest.fn().mockImplementation(() => ({
     setVersion: jest.fn(),
     start: jest.fn(),
@@ -503,6 +504,7 @@ describe("LobbyIndicator", () => {
 
     expect(MessagingClient).toHaveBeenCalledWith({
       baseUrl: "https://custom.server.com",
+      nchan: expect.any(NchanClient),
       slimPresence: true,
     })
 
@@ -523,6 +525,7 @@ describe("LobbyIndicator", () => {
 
     expect(MessagingClient).toHaveBeenCalledWith({
       baseUrl: "https://custom.server.com",
+      nchan: expect.any(NchanClient),
       slimPresence: true,
     })
 
