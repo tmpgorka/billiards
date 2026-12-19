@@ -34,6 +34,10 @@ export class PlayShot extends ControllerBase {
     return !!this.trial
   }
 
+  markTrialSkipped() {
+    if (this.trial) this.trial.hitEvent.skipAnimation = true
+  }
+
   discardTrial(): Controller {
     if (!this.trial) return this
     const table = this.container.table

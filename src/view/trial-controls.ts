@@ -4,6 +4,7 @@ import { t } from "../utils/i18n"
 export class TrialControls {
   private readonly panel = id("trialControls")
   private readonly status = id("trialStatus")
+  private readonly guide = getButton("guideStart")
   private readonly start = getButton("trialStart")
   private readonly accept = getButton("trialAccept")
   private readonly discard = getButton("trialDiscard")
@@ -45,24 +46,27 @@ export class TrialControls {
       observer.observe(document.documentElement)
       const chat = id("inputTextDiv")
       if (chat) observer.observe(chat)
+      const hit = id("cueHit")
+      if (hit) observer.observe(hit)
     }
   }
 
   private place() {
     const panel = this.panel
-    if (!panel || panel.hidden || !this.position) return
+    if (!panel || panel.hidden) return
+    const position = this.position ?? { x: 10, y: innerHeight }
     const chat = id("inputTextDiv")
-    const bottom = chat?.hasAttribute("open")
+    let bottom = chat?.hasAttribute("open")
       ? chat.getBoundingClientRect().top
       : (id("panel")?.getBoundingClientRect().top ?? innerHeight)
     const x = Math.max(
       6,
-      Math.min(this.position.x, innerWidth - panel.offsetWidth - 6)
+      Math.min(position.x, innerWidth - panel.offsetWidth - 6)
     )
-    const y = Math.max(
-      6,
-      Math.min(this.position.y, bottom - panel.offsetHeight - 6)
-    )
+    const hit = id("cueHit")?.getBoundingClientRect()
+    if (hit && hit.right > x && hit.left < x + panel.offsetWidth)
+      bottom = Math.min(bottom, hit.top)
+    const y = Math.max(6, Math.min(position.y, bottom - panel.offsetHeight - 6))
     panel.style.left = x + "px"
     panel.style.top = y + "px"
     panel.style.bottom = "auto"
@@ -74,7 +78,7 @@ export class TrialControls {
     if (this.toggle) {
       this.toggle.hidden = false
       this.toggle.setAttribute("aria-expanded", String(!collapsed))
-      this.toggle.title = collapsed ? "顯示試打面板" : "隱藏試打面板"
+      this.toggle.title = collapsed ? "顯示輔助面板" : "隱藏輔助面板"
     }
     id("menu")?.classList.toggle(
       "trial-pending",
@@ -83,13 +87,35 @@ export class TrialControls {
     this.place()
   }
 
-  ready(remaining: number, begin: () => void): void {
+  private showGuide(count: number, active: boolean, enable: () => void) {
+    if (!this.guide) return
+    this.guide.hidden = false
+    this.guide.disabled = active || count === 0
+    this.guide.textContent = count === 0 ? "預測已用完" : "使用預測"
+    if (active) this.guide.textContent = "本桿已啟用"
+    this.guide.onclick = enable
+  }
+
+  ready(
+    remaining: number | undefined,
+    begin: () => void,
+    guides: number | undefined,
+    active: boolean,
+    enable: () => void
+  ): void {
     this.clear()
     if (!this.panel || !this.status || !this.start) return
+    const labels: string[] = []
+    if (guides !== undefined) labels.push(`預測剩 ${guides} 次`)
+    if (remaining !== undefined)
+      labels.push(t("Practice shots remaining: {count}", { count: remaining }))
+    this.status.textContent = labels.join(" · ")
+    if (this.toggle) {
+      this.toggle.textContent = guides === undefined ? "試打" : "預測"
+      if (labels.length === 2) this.toggle.textContent = "輔助"
+    }
+    if (guides !== undefined) this.showGuide(guides, active, enable)
     this.setCollapsed(this.collapsed)
-    this.status.textContent = t("Practice shots remaining: {count}", {
-      count: remaining,
-    })
     if (remaining) {
       this.start.hidden = false
       this.start.textContent = t("Practice shot")
@@ -121,7 +147,7 @@ export class TrialControls {
     id("menu")?.classList.remove("trial-pending")
     if (this.toggle) this.toggle.hidden = true
     if (this.panel) this.panel.hidden = true
-    for (const button of [this.start, this.accept, this.discard]) {
+    for (const button of [this.start, this.accept, this.discard, this.guide]) {
       if (!button) continue
       button.hidden = true
       button.onclick = null

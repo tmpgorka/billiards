@@ -54,3 +54,45 @@ test("three-cushion uses official scoring whether or not trials are enabled", ()
     expect(params.has("trialShots")).toBe(trials)
   }
 })
+
+test("both seats inherit the trial count and old invites default to ten", () => {
+  const invite = inviteLink(
+    new URL("http://localhost/room.html"),
+    room,
+    "eightball",
+    true,
+    true,
+    23
+  )
+  for (const host of [true, false]) {
+    expect(
+      friendMatchLink(invite, "好友", host).searchParams.get("trialLimit")
+    ).toBe("23")
+  }
+  invite.searchParams.delete("trialLimit")
+  expect(
+    friendMatchLink(invite, "好友", false).searchParams.get("trialLimit")
+  ).toBe("10")
+})
+
+test("limited guides are optional and have their own limit on both seats", () => {
+  const base = new URL("http://localhost/room.html")
+  const limited = inviteLink(base, room, "eightball", true, true, 4, 2)
+  for (const host of [true, false]) {
+    const p = friendMatchLink(limited, "玩家", host).searchParams
+    expect(p.get("guideLimit")).toBe("2")
+    expect(p.get("trialLimit")).toBe("4")
+  }
+  expect(
+    inviteLink(base, room, "eightball", false, false, 10, 2).searchParams.has(
+      "guideLimit"
+    )
+  ).toBe(false)
+  const always = friendMatchLink(
+    inviteLink(base, room, "eightball", true),
+    "玩家",
+    true
+  )
+  expect(always.searchParams.get("advancedAim")).toBe("true")
+  expect(always.searchParams.has("guideLimit")).toBe(false)
+})

@@ -20,7 +20,9 @@ export interface ContainerConfig {
   portraitMode?: PortraitMode
   friendRoom?: boolean
   trialShots?: boolean
+  trialLimit?: number
   advancedAim?: boolean
+  guideLimit?: number
   freeAim?: boolean
   collaborationMode?: boolean
 }

@@ -28,17 +28,24 @@ export class Ball {
   pocket: Pocket
 
   public static id = 0
-  readonly id = Ball.id++
+  readonly id: number
   readonly label: number | undefined
   readonly appearance: BallAppearance | undefined
 
   static readonly transition = 0.05
 
-  constructor(pos, color?, label?: number, appearance?: BallAppearance) {
+  constructor(
+    pos,
+    color?,
+    label?: number,
+    appearance?: BallAppearance,
+    simulationId?: number
+  ) {
+    this.id = simulationId ?? Ball.id++
     this.pos = pos.clone()
     this.label = label
     this.appearance = appearance
-    if (typeof document !== "undefined") {
+    if (simulationId === undefined && typeof document !== "undefined") {
       this.ballmesh = new BallMesh(
         color || 0xeeeeee * Math.random(),
         label,

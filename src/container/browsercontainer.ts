@@ -29,6 +29,7 @@ import { applyPhysicsParams } from "../utils/physicsparams"
 import { ResumeHandler } from "./resumehandler"
 import { t } from "../utils/i18n"
 import { TableConfig } from "../view/tableconfig"
+import { trialLimit } from "../utils/trial-budget"
 import { normalizeNickname } from "../utils/friend-room"
 import { RejoinEvent } from "../events/rejoinevent"
 import { VERSION } from "../utils/version"
@@ -76,7 +77,9 @@ export class BrowserContainer {
   localMesh: boolean = false
   freeAim: boolean = false
   private readonly advancedAim: boolean
+  private readonly guideLimit?: number
   private readonly trialShots: boolean
+  private readonly trialLimit: number
   collaborationMode: boolean = false
   raceTo: number | null = null
   readonly botDelay: number = 500
@@ -112,8 +115,11 @@ export class BrowserContainer {
     this.speedrun = params.has("speedrun")
     this.localMesh = params.has("localmesh")
     this.freeAim = params.get("freeaim") === "true"
+    this.trialLimit = trialLimit(params.get("trialLimit"))
     this.trialShots = this.friendRoom && params.get("trialShots") === "true"
     this.advancedAim = this.friendRoom && params.get("advancedAim") === "true"
+    if (this.advancedAim && params.has("guideLimit"))
+      this.guideLimit = trialLimit(params.get("guideLimit"))
     this.collaborationMode = params.get("collaboration") === "true"
     SnookerConfig.reds = Number.parseInt(params.get("reds") ?? "15") || 15
     ThreeCushionConfig.raceTo =
@@ -184,7 +190,9 @@ export class BrowserContainer {
       },
       freeAim: this.freeAim,
       advancedAim: this.advancedAim,
+      guideLimit: this.guideLimit,
       trialShots: this.trialShots,
+      trialLimit: this.trialLimit,
       friendRoom: this.friendRoom,
       collaborationMode: this.collaborationMode,
     }
@@ -425,19 +433,7 @@ export class BrowserContainer {
         this.container.finishRequestedShot(event.skipShotId)
       return
     }
-    if (
-      event instanceof RejoinEvent &&
-      (event.profile || event.trialCount !== undefined)
-    ) {
-      if (
-        event.trialCount !== undefined &&
-        event.clientId === Session.getInstance().clientId
-      ) {
-        this.container.trialBudget?.merge(event.trialCount)
-        this.container.refreshTrialControls()
-      }
-      return
-    }
+    if (event instanceof RejoinEvent && this.handleRoomMetadata(event)) return
     if (this.container.isNetworkMatch()) {
       for (const live of this.resumeHandler.receive(event, msgId)) {
         this.enqueueNetEvent(live)
@@ -445,6 +441,18 @@ export class BrowserContainer {
     } else if (event.clientId !== Session.getInstance().clientId) {
       this.enqueueNetEvent(event)
     }
+  }
+
+  private handleRoomMetadata(event: RejoinEvent) {
+    if (event.profile) return true
+    if (event.trialCount === undefined && event.guideCount === undefined)
+      return false
+    if (event.clientId === Session.getInstance().clientId) {
+      this.container.trialBudget?.merge(event.trialCount)
+      this.container.guideBudget?.merge(event.guideCount)
+      this.container.refreshTrialControls()
+    }
+    return true
   }
 
   private enqueueNetEvent(event: GameEvent) {

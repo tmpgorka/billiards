@@ -1,5 +1,10 @@
 export const TRIAL_LIMIT = 10
 
+export function trialLimit(value: string | null) {
+  const count = Number(value)
+  return Number.isSafeInteger(count) && count > 0 ? count : TRIAL_LIMIT
+}
+
 /** A monotonically increasing count for one seat in one room. */
 export class TrialBudget {
   private used = 0
@@ -8,19 +13,21 @@ export class TrialBudget {
   constructor(
     room: string,
     seat: string,
-    private readonly storage?: Storage
+    private readonly storage?: Storage,
+    private readonly limit = TRIAL_LIMIT,
+    kind: "trial-shots" | "aim-guide" = "trial-shots"
   ) {
-    this.key = `trial-shots:${room}:${seat}`
+    this.key = `${kind}:${room}:${seat}`
     this.merge(this.read())
   }
 
   get remaining(): number {
-    return TRIAL_LIMIT - this.used
+    return this.limit - this.used
   }
 
   spend(): number | undefined {
     this.merge(this.read())
-    if (this.used >= TRIAL_LIMIT) return
+    if (this.used >= this.limit) return
     const count = this.used + 1
     this.merge(count)
     return count
@@ -42,7 +49,7 @@ export class TrialBudget {
     return typeof value === "number" &&
       Number.isInteger(value) &&
       value >= 0 &&
-      value <= TRIAL_LIMIT
+      value <= this.limit
       ? value
       : undefined
   }

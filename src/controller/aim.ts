@@ -13,6 +13,7 @@ import { Camera } from "../view/camera"
  *
  */
 export class Aim extends ControllerBase {
+  guideActive: boolean
   override get name(): string {
     return "Aim"
   }
@@ -21,9 +22,9 @@ export class Aim extends ControllerBase {
     const table = this.container.table
 
     table.cue.aimMode()
-    table.cue.showHelper(
-      !this.container.freeAim && !this.container.directionGuide
-    )
+    this.guideActive =
+      !!this.container.directionGuide && !this.container.guideBudget
+    table.cue.showHelper(!this.container.freeAim && !this.guideActive)
     table.cueball = this.container.rules.cueball
     table.cue.aim.offset.set(0, 0, 0)
 
@@ -117,22 +118,21 @@ export class Aim extends ControllerBase {
     )
   }
 
+  shotPower() {
+    const { rules, recorder, table } = this.container
+    const power = table.cue.aim.power
+    return ["eightball", "nineball", "reveal"].includes(rules.rulename) &&
+      isFirstShot(recorder)
+      ? Math.fround(power * 1.2)
+      : power
+  }
+
   playShot(practice = false) {
     const frame = practice ? new TrialFrame(this.container.table) : undefined
     this.container.inputQueue.length = 0
     this.container.view.minimap.hide()
     this.container.table.cue.aimInputs.setDisabled(true)
-    const rulename = this.container.rules.rulename
-    if (
-      (rulename === "eightball" ||
-        rulename === "nineball" ||
-        rulename === "reveal") &&
-      isFirstShot(this.container.recorder)
-    ) {
-      this.container.table.cue.aim.power = Math.fround(
-        this.container.table.cue.aim.power * 1.2
-      )
-    }
+    this.container.table.cue.aim.power = this.shotPower()
     const hitEvent = new HitEvent(
       this.container.table.serialiseHit(),
       this.container.isNetworkMatch()

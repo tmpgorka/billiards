@@ -4,6 +4,7 @@ import { Controller } from "../controller/controller"
 
 export class RejoinEvent extends GameEvent {
   skipShotId?: string
+  guideCount?: number
   clientResendFrom
   serverResendFrom
 
@@ -33,6 +34,7 @@ export class RejoinEvent extends GameEvent {
       json.profile === true ? true : undefined
     )
     if (typeof json.skipShotId === "string") event.skipShotId = json.skipShotId
+    if (typeof json.guideCount === "number") event.guideCount = json.guideCount
     return event
   }
 }

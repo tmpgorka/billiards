@@ -235,6 +235,13 @@ body:has(#inputTextDiv[open]) :is(.trial-controls, #skipOpponentShot) {
   font-size: 22px;
 }
 
+#skipOpponentShot.trial-skip {
+  top: 72px;
+  bottom: auto;
+  z-index: 1503;
+  height: 36px;
+}
+
 .trial-controls button {
   min-height: 32px;
   background: #e6f1ee;
@@ -254,9 +261,22 @@ body:has(#inputTextDiv[open]) :is(.trial-controls, #skipOpponentShot) {
   font-size: 20px;
 }
 
-.trial-controls:not([hidden]):has(#trialStart:not([hidden])) {
+.trial-controls:not([hidden]):has(#trialStart:not([hidden])):not(
+    :has(#guideStart:not([hidden]))
+  ) {
   display: flex;
   align-items: center;
+}
+
+#guideStart {
+  background: #87dcff;
+  min-width: 100px;
+}
+
+#guideStart:disabled {
+  background: #304956;
+  color: #e8f8ff;
+  cursor: default;
 }
 
 #trialStart {

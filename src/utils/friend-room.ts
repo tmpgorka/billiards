@@ -1,3 +1,5 @@
+import { trialLimit, TRIAL_LIMIT } from "./trial-budget"
+
 export const ROOM_RULES = ["eightball", "nineball", "snooker", "threecushion"]
 const ROOM_ID = /^[a-f0-9]{32}$/
 
@@ -29,14 +31,21 @@ export function inviteLink(
   id: string,
   rule: string,
   advanced = false,
-  trials = false
+  trials = false,
+  limit = TRIAL_LIMIT,
+  guideLimit?: number
 ): URL {
   const url = new URL("room.html", page)
   url.searchParams.set("room", id)
   url.searchParams.set("ruletype", rule)
   url.searchParams.set("locale", "zh-TW")
   if (advanced) url.searchParams.set("advancedAim", "true")
-  if (trials) url.searchParams.set("trialShots", "true")
+  if (advanced && guideLimit !== undefined)
+    url.searchParams.set("guideLimit", String(trialLimit(String(guideLimit))))
+  if (trials) {
+    url.searchParams.set("trialShots", "true")
+    url.searchParams.set("trialLimit", String(trialLimit(String(limit))))
+  }
   // Allow the same local messaging override as the existing two-tab entry.
   if (["localhost", "127.0.0.1"].includes(page.hostname)) {
     const server = page.searchParams.get("websocketserver")
@@ -76,5 +85,18 @@ export function friendMatchLink(
     if (invite.searchParams.get(option) === "true")
       game.searchParams.set(option, "true")
   }
+  if (
+    game.searchParams.has("advancedAim") &&
+    invite.searchParams.has("guideLimit")
+  )
+    game.searchParams.set(
+      "guideLimit",
+      String(trialLimit(invite.searchParams.get("guideLimit")))
+    )
+  if (game.searchParams.has("trialShots"))
+    game.searchParams.set(
+      "trialLimit",
+      String(trialLimit(invite.searchParams.get("trialLimit")))
+    )
   return game
 }

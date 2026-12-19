@@ -34,3 +34,34 @@ test("replaying earlier messages cannot refund attempts or exceed the cap", () =
   expect(budget.remaining).toBe(6)
   expect(budget.spend()).toBe(5)
 })
+
+test("custom trial limits apply independently and survive reload", () => {
+  const budget = new TrialBudget("t", "a", localStorage, 2)
+  expect(budget.spend()).toBe(1)
+  expect(new TrialBudget("t", "a", localStorage, 2).remaining).toBe(1)
+  expect(budget.spend()).toBe(2)
+  expect(budget.spend()).toBeUndefined()
+  expect(new TrialBudget("t", "b", localStorage, 2).remaining).toBe(2)
+})
+
+test("prediction uses persist separately from practice and survive message replay", () => {
+  const guide = new TrialBudget("t", "a", localStorage, 2, "aim-guide")
+  const practice = new TrialBudget("t", "a", localStorage, 4)
+  const event = new RejoinEvent()
+  event.guideCount = guide.spend()
+  const wire = EventUtil.fromSerialised(
+    EventUtil.serialise(event)
+  ) as RejoinEvent
+  expect(wire.guideCount).toBe(1)
+  expect(wire.trialCount).toBeUndefined()
+  const restored = new TrialBudget("t", "a", localStorage, 2, "aim-guide")
+  expect(restored.remaining).toBe(1)
+  restored.merge(wire.guideCount)
+  expect(restored.spend()).toBe(2)
+  restored.merge(wire.guideCount)
+  expect(restored.spend()).toBeUndefined()
+  expect(practice.remaining).toBe(4)
+  expect(
+    new TrialBudget("t", "b", localStorage, 2, "aim-guide").remaining
+  ).toBe(2)
+})

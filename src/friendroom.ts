@@ -6,12 +6,36 @@ import {
   normalizeNickname,
 } from "./utils/friend-room"
 
+import { trialLimit } from "./utils/trial-budget"
+
 const form = document.querySelector<HTMLFormElement>("#room-form")!
 const nickname = document.querySelector<HTMLInputElement>("#nickname")!
 const settings = document.querySelector<HTMLFieldSetElement>("#settings")!
 const submit = document.querySelector<HTMLButtonElement>("#room-submit")!
 const page = new URL(location.href)
 const room = friendRoomId(page.searchParams)
+const trials = document.querySelector<HTMLInputElement>("[name=trialShots]")!
+const limit = document.querySelector<HTMLInputElement>("[name=trialLimit]")!
+const guide = document.querySelector<HTMLInputElement>("[name=advancedAim]")!
+const mode = document.querySelector<HTMLSelectElement>("#guide-mode")!
+const guideLimit =
+  document.querySelector<HTMLInputElement>("[name=guideLimit]")!
+function showGuideSettings() {
+  document.querySelector<HTMLElement>("#guide-settings")!.hidden =
+    !guide.checked
+  guideLimit.disabled = !guide.checked || mode.value !== "limited"
+  document.querySelector<HTMLElement>("#guide-limit-row")!.hidden =
+    guideLimit.disabled
+}
+guide.addEventListener("change", showGuideSettings)
+mode.addEventListener("change", showGuideSettings)
+showGuideSettings()
+function showLimit() {
+  limit.disabled = !trials.checked
+  document.querySelector<HTMLElement>("#limit-row")!.hidden = !trials.checked
+}
+trials.addEventListener("change", showLimit)
+showLimit()
 
 const heading = document.querySelector("h1")!
 const intro = document.querySelector<HTMLElement>("#intro")!
@@ -25,10 +49,15 @@ function describe(url: URL) {
   const option = Array.from(rule.options).find(
     (o) => o.value === params.get("ruletype")
   )
+  const guideDescription = params.has("guideLimit")
+    ? `每人可預測 ${trialLimit(params.get("guideLimit"))} 次`
+    : "預測線持續開啟"
   return [
     option?.textContent ?? "八號球",
-    params.get("advancedAim") === "true" ? "進階預測線" : "",
-    params.get("trialShots") === "true" ? "每人可試打 10 次" : "",
+    params.get("advancedAim") === "true" ? guideDescription : "",
+    params.get("trialShots") === "true"
+      ? `每人可試打 ${trialLimit(params.get("trialLimit"))} 次`
+      : "",
   ]
     .filter(Boolean)
     .join(" · ")
@@ -82,7 +111,9 @@ form.addEventListener("submit", (event) => {
     newRoomId(),
     String(data.get("rule")),
     data.has("advancedAim"),
-    data.has("trialShots")
+    data.has("trialShots"),
+    limit.valueAsNumber,
+    guideLimit.disabled ? undefined : guideLimit.valueAsNumber
   )
   form.hidden = true
   heading.textContent = "房間已建立"

@@ -43,12 +43,52 @@
               <option value="threecushion">三顆星</option>
             </select>
             <label class="option">
-              <span>進階預測線<small>顯示碰撞與碰庫反彈方向</small></span>
+              <span
+                >進階預測線<small>依力道、旋轉與抬桿角度預測球路</small></span
+              >
               <input type="checkbox" name="advancedAim" />
             </label>
+            <div id="guide-settings" hidden>
+              <label for="guide-mode">預測線模式</label>
+              <select id="guide-mode" name="guideMode">
+                <option value="always">持續開啟</option>
+                <option value="limited">限次使用</option>
+              </select>
+              <label id="guide-limit-row" hidden
+                >每人每場預測次數
+                <input
+                  name="guideLimit"
+                  type="number"
+                  inputmode="numeric"
+                  min="1"
+                  max="9007199254740991"
+                  step="1"
+                  required
+                  disabled
+                  value="10"
+                />
+                <small
+                  >手動開啟扣 1 次，調整瞄準不另扣次。出桿或試打後關閉。</small
+                >
+              </label>
+            </div>
             <label class="option">
-              <span>練習模式<small>每人每場可試打 10 次</small></span>
+              <span>練習模式<small>試打後可採用或恢復球局</small></span>
               <input type="checkbox" name="trialShots" />
+            </label>
+            <label id="limit-row" hidden
+              >每人每場試打次數
+              <input
+                name="trialLimit"
+                type="number"
+                inputmode="numeric"
+                min="1"
+                max="9007199254740991"
+                step="1"
+                required
+                disabled
+                value="10"
+              />
             </label>
           </fieldset>
           <button class="primary" id="room-submit" type="submit">

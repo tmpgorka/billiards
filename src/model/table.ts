@@ -42,10 +42,10 @@ export class Table {
    * starts. Capture/build/report logic lives in `ShotStartUtils`. */
   shotStartConditions?: ShotStartConditions
 
-  constructor(balls: Ball[]) {
+  constructor(balls: Ball[], physicsOnly = false) {
     this.cueball = balls[0]
     this.initialiseBalls(balls)
-    if (typeof document !== "undefined") {
+    if (!physicsOnly && typeof document !== "undefined") {
       const session = Session.getInstance()
       // p1 is always MY cue (customParams), p2 is always the opponent's cue
       // (opponentParams). No playerIndex indirection: the cue shown follows

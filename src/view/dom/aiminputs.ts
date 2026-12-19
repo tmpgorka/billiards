@@ -303,6 +303,7 @@ export class AimInputs {
       return
     }
     this.container.table.cue.setPower(Number(this.cuePowerElement.value))
+    this.container.lastEventTime = performance.now()
     this.updatePowerProgress()
   }
 

@@ -1,3 +1,4 @@
+import { HitEvent } from "../events/hitevent"
 import { TrialBudget } from "../utils/trial-budget"
 import { TrialControls } from "../view/trial-controls"
 import { RejoinEvent } from "../events/rejoinevent"
@@ -63,6 +64,14 @@ import type { Position, SettledMatch } from "../events/settledmatch"
 
 type ActivePlayer = 0 | 1 | 2
 
+function roomStorage() {
+  try {
+    return globalThis.localStorage
+  } catch {
+    return undefined
+  }
+}
+
 /**
  * Model, View, Controller container.
  */
@@ -97,6 +106,7 @@ export class Container {
   freeAim: boolean = false
   readonly directionGuide?: DirectionGuideView
   readonly friendRoom: boolean
+  readonly guideBudget?: TrialBudget
   readonly trialBudget?: TrialBudget
   readonly trialControls?: TrialControls
   readonly collaborationMode: boolean
@@ -164,15 +174,23 @@ export class Container {
       !Session.isBotMode() &&
       !Session.isSpectator()
     this.view.presetsEnabled = !isTwoPlayer || this.collaborationMode
-    if (isTwoPlayer && config.trialShots) {
+    const limitedGuide =
+      !this.freeAim && config.advancedAim && config.guideLimit !== undefined
+    if (isTwoPlayer && (config.trialShots || limitedGuide)) {
       const { tableId, clientId } = Session.getInstance()
-      let storage: Storage | undefined
-      try {
-        storage = globalThis.localStorage
-      } catch {
-        /* storage disabled */
-      }
-      this.trialBudget = new TrialBudget(tableId, clientId, storage)
+      const storage = roomStorage()
+      this.guideBudget = limitedGuide
+        ? new TrialBudget(
+            tableId,
+            clientId,
+            storage,
+            config.guideLimit,
+            "aim-guide"
+          )
+        : undefined
+      this.trialBudget = config.trialShots
+        ? new TrialBudget(tableId, clientId, storage, config.trialLimit)
+        : undefined
       this.trialControls = new TrialControls()
     }
     if (isTwoPlayer && !this.freeAim && config.advancedAim) {
@@ -533,13 +551,32 @@ export class Container {
     return true
   }
 
+  private useGuide() {
+    const aim = this.controller
+    if (this.recoveryInputBlocked || !(aim instanceof Aim) || aim.guideActive)
+      return
+    const count = this.guideBudget?.spend()
+    if (count === undefined) return
+    aim.guideActive = true
+    this.table.cue.showHelper(false)
+    this.lastEventTime = performance.now()
+    this.refreshTrialControls()
+    const event = new RejoinEvent()
+    event.guideCount = count
+    this.broadcast(event)
+  }
+
   refreshTrialControls(): void {
-    if (!this.trialBudget || !this.trialControls) return
+    if (!this.trialControls) return
     if (this.recoveryInputBlocked) {
       this.trialControls.clear()
     } else if (this.controller instanceof Aim) {
-      this.trialControls.ready(this.trialBudget.remaining, () =>
-        this.inputQueue.push(new Input(0, "TrialShot"))
+      this.trialControls.ready(
+        this.trialBudget?.remaining,
+        () => this.inputQueue.push(new Input(0, "TrialShot")),
+        this.guideBudget?.remaining,
+        this.controller.guideActive,
+        () => this.useGuide()
       )
     } else if (!(
       this.controller instanceof PlayShot && this.controller.isTrial
@@ -683,8 +720,16 @@ export class Container {
     this.table.updateBallMesh(computedElapsed)
     this.view.update(computedElapsed, this.table.cue.aim)
     this.table.cue.update(computedElapsed)
-    if (this.controller instanceof Aim && !this.recoveryInputBlocked) {
-      this.directionGuide?.update(this.table)
+    if (
+      this.controller instanceof Aim &&
+      this.controller.guideActive &&
+      !this.recoveryInputBlocked
+    ) {
+      this.directionGuide?.update(
+        this.table,
+        this.controller.shotPower(),
+        this.step
+      )
     } else {
       this.directionGuide?.hide()
     }
@@ -694,6 +739,7 @@ export class Container {
         const button = document.getElementById("skipOpponentShot")
         if (button) button.textContent = "立即結算本桿"
       }
+      if (this.controller instanceof PlayShot) this.hideSkipButton()
       this.eventQueue.push(new StationaryEvent())
       this.table.cue.hittingAnimation = false
     }
@@ -769,17 +815,22 @@ export class Container {
   // Run directly from the socket callback: a background tab may have no
   // animation frames. Only the shooter may settle and publish the result.
   finishRequestedShot(shotId: string) {
+    if (!shotId || this.recoveryInputBlocked || !this.isNetworkMatch()) return
     const shot = this.controller
-    if (
-      !shotId ||
-      !(shot instanceof PlayShot) ||
-      shot.isTrial ||
-      shot.shotId !== shotId ||
-      this.recoveryInputBlocked ||
-      !this.isNetworkMatch()
-    )
+    // HIT may be waiting for the next frame when the skip packet arrives.
+    for (const event of this.eventQueue) {
+      if (event instanceof HitEvent && event.shotId === shotId)
+        event.skipAnimation = true
+    }
+    if (shot instanceof WatchShot && shot.hitEvent?.shotId === shotId) {
+      this.finishWatchedShot()
       return
+    }
+    if (shot instanceof PlayShot && !shot.isTrial && shot.shotId === shotId)
+      this.settleLocalShot(shot)
+  }
 
+  private settleLocalShot(shot: PlayShot) {
     if (this.table.allStationary()) {
       // The last frame may have queued settlement just before the tab slept.
       const pending = this.eventQueue.findIndex(
@@ -788,6 +839,7 @@ export class Container {
       if (pending < 0) return
       this.eventQueue.splice(pending, 1)
     } else if (!this.finishMotion()) return
+    this.hideSkipButton()
     this.updateController(shot.handleStationary(new StationaryEvent()))
   }
 
@@ -805,22 +857,48 @@ export class Container {
 
   private updateSkipButton(controller: Controller) {
     this.hideSkipButton()
-    if (!(controller instanceof WatchShot) || !this.isNetworkMatch()) return
+    if (
+      !(controller instanceof WatchShot || controller instanceof PlayShot) ||
+      !this.isNetworkMatch()
+    )
+      return
+    if (controller instanceof WatchShot && controller.hitEvent?.skipAnimation) {
+      this.finishWatchedShot()
+      return
+    }
     const button = document.getElementById("skipOpponentShot")
     if (!button) return
-    button.textContent = "雙方跳過動畫"
+    const trial = controller instanceof PlayShot && controller.isTrial
+    button.classList.toggle("trial-skip", trial)
+    button.textContent = trial ? "跳過試打動畫" : "雙方跳過動畫"
+    button.title = trial
+      ? "直接查看試打結果，尚未採用"
+      : "雙方一起跳過本桿動畫，依結果決定誰出桿"
     button.hidden = false
     button.onclick = () => {
       if (this.controller !== controller || this.recoveryInputBlocked) return
-      const shotId = controller.hitEvent?.shotId
-      if (shotId) {
-        const request = new RejoinEvent()
-        request.skipShotId = shotId
-        this.broadcast(request)
-      }
-      if (this.finishMotion()) this.eventQueue.push(new StationaryEvent())
-      if (this.table.allStationary()) this.hideSkipButton()
+      this.skipCurrentShot(controller)
     }
+  }
+
+  private skipCurrentShot(shot: WatchShot | PlayShot) {
+    const shotId =
+      shot instanceof WatchShot ? shot.hitEvent?.shotId : shot.shotId
+    if (shotId && !(shot instanceof PlayShot && shot.isTrial)) {
+      const request = new RejoinEvent()
+      request.skipShotId = shotId
+      this.broadcast(request)
+    }
+    if (shot instanceof WatchShot) this.finishWatchedShot()
+    else {
+      shot.markTrialSkipped()
+      this.settleLocalShot(shot)
+    }
+  }
+
+  private finishWatchedShot() {
+    if (this.finishMotion()) this.eventQueue.push(new StationaryEvent())
+    if (this.table.allStationary()) this.hideSkipButton()
   }
 
   updateController(controller: Controller) {

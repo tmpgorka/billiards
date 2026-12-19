@@ -4,6 +4,7 @@ import { Controller } from "../controller/controller"
 
 export class HitEvent extends GameEvent {
   tablejson
+  skipAnimation?: boolean
 
   constructor(
     tablejson,
@@ -20,6 +21,7 @@ export class HitEvent extends GameEvent {
 
   static fromJson(json) {
     const event = new HitEvent(json.tablejson, json.shotId)
+    if (json.skipAnimation === true) event.skipAnimation = true
     return event
   }
 }
