@@ -761,6 +761,16 @@
             <div id="menuItems" class="menuItems">
               <button
                 class="menuButton half-height"
+                id="toggleTrial"
+                type="button"
+                aria-controls="trialControls"
+                aria-expanded="false"
+                hidden
+              >
+                試打
+              </button>
+              <button
+                class="menuButton half-height"
                 title="comment"
                 id="comment"
                 type="button"
@@ -894,8 +904,29 @@
         <div class="ball-tray-list" id="ballTrayList"></div>
         <div class="nav-btn btn-right" id="trayRight">❯</div>
       </div>
+      <button
+        id="skipOpponentShot"
+        type="button"
+        title="雙方一起跳過本桿動畫，依結果決定誰出桿"
+        hidden
+      >
+        雙方跳過動畫
+      </button>
       <div id="trialControls" class="trial-controls" hidden>
-        <span id="trialStatus" aria-live="polite"></span>
+        <div class="trial-head">
+          <div id="trialGrip" title="拖曳移動試打面板">
+            <span aria-hidden="true">⠿</span>
+            <span id="trialStatus" aria-live="polite"></span>
+          </div>
+          <button
+            id="hideTrial"
+            type="button"
+            aria-label="隱藏試打面板"
+            title="隱藏後可從選單開啟"
+          >
+            ×
+          </button>
+        </div>
         <button id="trialStart" type="button" hidden>Practice shot</button>
         <button id="trialAccept" type="button" hidden>Use this shot</button>
         <button id="trialDiscard" type="button" hidden>Restore table</button>

@@ -157,7 +157,7 @@ export class CueHit {
       this.spin.start(e)
       return
     }
-    if (!this.hitCue(e)) {
+    if (this.container.friendRoom || !this.hitCue(e)) {
       return
     }
     // Take ownership of the press but stay Pending: capture, preventDefault

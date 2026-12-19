@@ -18,7 +18,7 @@ export class PlayShot extends ControllerBase {
   }
   constructor(
     container,
-    private readonly shotId?: string,
+    readonly shotId?: string,
     private readonly trial?: { frame: TrialFrame; hitEvent: HitEvent }
   ) {
     super(container)

@@ -26,6 +26,33 @@ describe("AimInput", () => {
     done()
   })
 
+  it("friend rooms require an explicit hit and have no automatic timer", () => {
+    initDom()
+    const room = new Container({
+      element: canvas3d,
+      log: () => {},
+      friendRoom: true,
+      isSinglePlayer: false,
+      assets: Assets.localAssets(),
+    })
+    const inputs = room.table.cue.aimInputs
+    inputs.setDisabled(false)
+    inputs.viewportHit({
+      pointerType: "mouse",
+      target: document.createElement("button"),
+    })
+    expect(room.inputQueue).to.have.length(0)
+    inputs.viewportHit({
+      pointerType: "mouse",
+      target: document.createElement("canvas"),
+    })
+    expect(room.inputQueue.map((event) => event.key)).to.deep.equal(["SpaceUp"])
+    room.inputQueue.length = 0
+    expect(inputs.cueHitElement.style.getPropertyValue("--sweep")).to.equal("")
+    fireEvent.click(inputs.cueHitElement)
+    expect(room.inputQueue.map((event) => event.key)).to.deep.equal(["SpaceUp"])
+  })
+
   it("adjust spin", (done) => {
     const e = { buttons: 1, offsetX: 1, offsetY: 1 }
     fireEvent.click(aiminputs.cueBallElement)

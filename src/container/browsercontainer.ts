@@ -393,8 +393,7 @@ export class BrowserContainer {
     )
   }
 
-  netEvent(e: string, msgId?: string) {
-    const event = EventUtil.fromSerialised(e)
+  private updateFriendName(event: GameEvent) {
     if (this.friendRoom && this.container.isNetworkMatch()) {
       const session = Session.getInstance()
       const name = normalizeNickname(event.playername)
@@ -414,6 +413,17 @@ export class BrowserContainer {
           false
         )
       }
+    }
+  }
+
+  netEvent(e: string, msgId?: string) {
+    const event = EventUtil.fromSerialised(e)
+    this.updateFriendName(event)
+    if (event instanceof RejoinEvent && event.skipShotId) {
+      const session = Session.getInstance()
+      if (event.clientId && event.clientId === session.opponentClientId)
+        this.container.finishRequestedShot(event.skipShotId)
+      return
     }
     if (
       event instanceof RejoinEvent &&

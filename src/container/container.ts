@@ -96,6 +96,7 @@ export class Container {
   examMode: boolean = false
   freeAim: boolean = false
   readonly directionGuide?: DirectionGuideView
+  readonly friendRoom: boolean
   readonly trialBudget?: TrialBudget
   readonly trialControls?: TrialControls
   readonly collaborationMode: boolean
@@ -149,6 +150,7 @@ export class Container {
     this.replayMode = replayMode
     this.examMode = config.examMode ?? false
     this.isSinglePlayer = isSinglePlayer
+    this.friendRoom = !!config.friendRoom
     this.freeAim = freeAim
     this.collaborationMode = collaborationMode
     this.rules = RuleFactory.create(ruletype, this)
@@ -688,6 +690,10 @@ export class Container {
     }
     this.particles.update(computedElapsed)
     if (!stateBefore && this.table.allStationary()) {
+      if (this.controller instanceof WatchShot) {
+        const button = document.getElementById("skipOpponentShot")
+        if (button) button.textContent = "立即結算本桿"
+      }
       this.eventQueue.push(new StationaryEvent())
       this.table.cue.hittingAnimation = false
     }
@@ -752,12 +758,78 @@ export class Container {
     this.lastShotData = snapshot.shot
   }
 
+  private hideSkipButton() {
+    const button = document.getElementById("skipOpponentShot")
+    if (button) {
+      button.hidden = true
+      button.onclick = null
+    }
+  }
+
+  // Run directly from the socket callback: a background tab may have no
+  // animation frames. Only the shooter may settle and publish the result.
+  finishRequestedShot(shotId: string) {
+    const shot = this.controller
+    if (
+      !shotId ||
+      !(shot instanceof PlayShot) ||
+      shot.isTrial ||
+      shot.shotId !== shotId ||
+      this.recoveryInputBlocked ||
+      !this.isNetworkMatch()
+    )
+      return
+
+    if (this.table.allStationary()) {
+      // The last frame may have queued settlement just before the tab slept.
+      const pending = this.eventQueue.findIndex(
+        (e) => e instanceof StationaryEvent
+      )
+      if (pending < 0) return
+      this.eventQueue.splice(pending, 1)
+    } else if (!this.finishMotion()) return
+    this.updateController(shot.handleStationary(new StationaryEvent()))
+  }
+
+  private finishMotion(): boolean {
+    if (this.table.allStationary()) return false
+    for (let i = 0; i < 30 / this.step && !this.table.allStationary(); i++) {
+      this.table.advance(this.step)
+    }
+    this.sound.lastOutcomeTime = this.table.time
+    this.table.updateBallMesh(0)
+    if (!this.table.allStationary()) return false
+    this.table.cue.hittingAnimation = false
+    return true
+  }
+
+  private updateSkipButton(controller: Controller) {
+    this.hideSkipButton()
+    if (!(controller instanceof WatchShot) || !this.isNetworkMatch()) return
+    const button = document.getElementById("skipOpponentShot")
+    if (!button) return
+    button.textContent = "雙方跳過動畫"
+    button.hidden = false
+    button.onclick = () => {
+      if (this.controller !== controller || this.recoveryInputBlocked) return
+      const shotId = controller.hitEvent?.shotId
+      if (shotId) {
+        const request = new RejoinEvent()
+        request.skipShotId = shotId
+        this.broadcast(request)
+      }
+      if (this.finishMotion()) this.eventQueue.push(new StationaryEvent())
+      if (this.table.allStationary()) this.hideSkipButton()
+    }
+  }
+
   updateController(controller: Controller) {
     this.wasReplay = this.wasReplay || controller instanceof Replay
     if (controller !== this.controller) {
       // a     const playerName = Session.getInstance().playername
       // b     this.log(`${playerName}: Transition to ${controller.name}`)
       this.controller = controller
+      this.updateSkipButton(controller)
       this.announceSaguStart(controller)
       this.setActiveCue(controller)
       const active = this.inferActivePlayer(controller)

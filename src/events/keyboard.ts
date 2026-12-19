@@ -68,6 +68,7 @@ export class Keyboard {
 
   keyup = (e) => {
     if (this.disabled || this.chatFocused()) return
+    if (this.pressed[e.code] === undefined) return
     this.released[e.code] = performance.now() - this.pressed[e.code]
     delete this.pressed[e.code]
     e.stopImmediatePropagation()

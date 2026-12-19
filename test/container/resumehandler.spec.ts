@@ -166,6 +166,22 @@ describe("settled multiplayer recovery", () => {
     expect(hit).not.toHaveBeenCalled()
   })
 
+  it("settles the requested shot once without waiting for another animation frame", () => {
+    container.table.cue.aim.power = 0.15
+    const shot = new PlayShot(container, "current")
+    container.updateController(shot)
+    const settle = jest
+      .spyOn(shot, "handleStationary")
+      .mockReturnValue(new WatchAim(container))
+    container.finishRequestedShot("previous")
+    expect(settle).not.toHaveBeenCalled()
+    container.finishRequestedShot("current")
+    container.finishRequestedShot("current")
+    expect(settle).toHaveBeenCalledTimes(1)
+    expect(container.table.allStationary()).toBe(true)
+    expect(container.controller).toBeInstanceOf(WatchAim)
+  })
+
   it("settles only the interrupted own shot using the fixed physics step", () => {
     const hit = jest.spyOn(container.table, "hit")
     const settle = jest

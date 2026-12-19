@@ -57,7 +57,7 @@ export class AimInputs {
     if (this.trayTimerElement && this.container.freeAim) {
       this.trayTimerElement.hidden = false
     }
-    if (this.cueHitElement) {
+    if (this.cueHitElement && !this.container.friendRoom) {
       const params = new URLSearchParams(location.search)
       const shotClockSeconds = params.get("shotClock")
       const baseDuration = shotClockSeconds
@@ -386,7 +386,11 @@ export class AimInputs {
   }
 
   viewportHit = (e?: any) => {
-    if (this.controlsDisabled) {
+    if (
+      this.controlsDisabled ||
+      e?.target?.closest?.("#inputTextDiv, .chatarea, button, input, a") ||
+      (this.container.friendRoom && !e?.target?.matches?.("canvas, #viewP1"))
+    ) {
       return
     }
     const isTouch =
@@ -403,7 +407,7 @@ export class AimInputs {
    * Does NOT change the actual game power - visual only.
    */
   animateSliderHit() {
-    if (this.sliderAnimId !== null) return // Prevent multiple concurrent animations
+    if (this.container.friendRoom || this.sliderAnimId !== null) return // Prevent multiple concurrent animations
 
     const target = Number.parseFloat(this.cuePowerElement.value)
     const duration = 2000 // Increased to 2s to allow for the 1s delay
