@@ -55,6 +55,8 @@ export abstract class ControllerBase extends Controller {
       session.p1type =
         session.playerIndex === 0 ? event.p1type : flipP1type(event.p1type)
     }
+    if (event.settled?.turnHistory)
+      this.container.restoreTurnHistory(event.settled.turnHistory)
     this.container.updateScoreHud(event.p1, event.p2, event.b, event.active)
 
     const rulename = this.container.rules.rulename

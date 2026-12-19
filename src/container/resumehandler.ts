@@ -259,6 +259,7 @@ export class ResumeHandler {
     const snapshot = event.settled!
     const session = Session.getInstance()
     session.playerIndex = first ? 0 : 1
+    container.restoreTurnHistory(snapshot.turnHistory)
     session.p1type =
       !first && snapshot.p1type ? 3 - snapshot.p1type : snapshot.p1type
     if (!first) container.rules.secondToPlay()

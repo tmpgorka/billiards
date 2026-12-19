@@ -1,3 +1,8 @@
+import {
+  completeTurn,
+  readTurnHistory,
+  type TurnHistory,
+} from "../utils/turn-usage"
 import { HitEvent } from "../events/hitevent"
 import { TrialBudget } from "../utils/trial-budget"
 import { TrialControls } from "../view/trial-controls"
@@ -106,6 +111,7 @@ export class Container {
   freeAim: boolean = false
   readonly directionGuide?: DirectionGuideView
   readonly friendRoom: boolean
+  private turnHistory: TurnHistory = {}
   readonly guideBudget?: TrialBudget
   readonly trialBudget?: TrialBudget
   readonly trialControls?: TrialControls
@@ -607,6 +613,30 @@ export class Container {
     )
   }
 
+  restoreTurnHistory(history?: TurnHistory) {
+    if (!history || !this.friendRoom) return
+    this.turnHistory = readTurnHistory(history)
+    const mine = this.turnHistory[this.myHudSlot()]?.total
+    if (mine) {
+      this.trialBudget?.merge(mine.trials)
+      this.guideBudget?.merge(mine.guides)
+    }
+    this.hud.showOpponentUsage(this.turnHistory[this.opponentHudSlot()]?.last)
+  }
+
+  private turnSummary(active: ActivePlayer, shotId?: string) {
+    if (!this.friendRoom || !(this.guideBudget || this.trialBudget))
+      return undefined
+    const player = this.myHudSlot()
+    if (shotId && active !== player) {
+      this.turnHistory = completeTurn(this.turnHistory, player, {
+        trials: this.trialBudget?.spent ?? 0,
+        guides: this.guideBudget?.spent ?? 0,
+      })
+    }
+    return this.turnHistory
+  }
+
   sendScoreUpdate(
     p1: number,
     p2: number,
@@ -618,7 +648,7 @@ export class Container {
     const activePlayer = active ?? this.inferActivePlayer()
     const settled =
       nextControllerName && this.isNetworkMatch()
-        ? this.settledMatch(nextControllerName, shotId)
+        ? this.settledMatch(nextControllerName, activePlayer, shotId)
         : undefined
     const changed =
       this.hudScores.p1 !== p1 ||
@@ -634,12 +664,17 @@ export class Container {
     }
   }
 
-  private settledMatch(nextController: string, shotId?: string): SettledMatch {
+  private settledMatch(
+    nextController: string,
+    active: ActivePlayer,
+    shotId?: string
+  ): SettledMatch {
     const session = Session.getInstance()
     const placement = this.nextPlacement
     this.nextPlacement = undefined
     return {
       shotId,
+      turnHistory: this.turnSummary(active, shotId),
       table: this.table.serialise(),
       pocketed: this.table.balls
         .filter((ball) => ball.state === State.InPocket)

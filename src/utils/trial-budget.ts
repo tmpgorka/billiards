@@ -21,6 +21,10 @@ export class TrialBudget {
     this.merge(this.read())
   }
 
+  get spent(): number {
+    return this.used
+  }
+
   get remaining(): number {
     return this.limit - this.used
   }

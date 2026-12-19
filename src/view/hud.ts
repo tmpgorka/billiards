@@ -1,3 +1,4 @@
+import { usageLabel, type Usage } from "../utils/turn-usage"
 import { t } from "../utils/i18n"
 import { id } from "../utils/dom"
 
@@ -20,6 +21,13 @@ export class Hud {
       this.p1Element.parentNode.insertBefore(middle, this.p2Element)
     }
     this.middleElement = middle
+  }
+
+  showOpponentUsage(usage?: Usage) {
+    const panel = id("opponentUsage")
+    if (!panel) return
+    panel.hidden = !usage
+    this.setText(id("opponentUsageText"), usage ? usageLabel(usage) : "")
   }
 
   setActivePlayer(active: 0 | 1 | 2) {

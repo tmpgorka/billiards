@@ -305,3 +305,41 @@ body:has(#inputTextDiv[open]) :is(.trial-controls, #skipOpponentShot) {
 #menuDropdown[open] #menu.trial-pending::after {
   display: none;
 }
+
+#opponentUsage {
+  position: fixed;
+  top: 6px;
+  left: 6px;
+  z-index: 900;
+  max-width: min(210px, calc(50vw - 92px));
+  padding: 5px 8px;
+  border-radius: 8px;
+  color: #c4dcd9;
+  background: rgb(5 25 32 / 85%);
+  font:
+    12px/1.4 system-ui,
+    sans-serif;
+  pointer-events: none;
+  overflow-wrap: anywhere;
+}
+
+#opponentUsageText {
+  display: block;
+  color: #fff;
+  font-size: 13px;
+}
+
+body:has(#minimap:not([hidden])) #opponentUsage {
+  display: none;
+}
+
+@media (width <= 460px) {
+  #opponentUsage {
+    padding: 3px 5px;
+    max-width: calc(50vw - 97px);
+  }
+
+  #opponentUsageText {
+    font-size: 12px;
+  }
+}
