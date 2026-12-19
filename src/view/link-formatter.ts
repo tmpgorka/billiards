@@ -5,7 +5,7 @@ import { ReplayEncoder } from "../utils/replay-encoder"
 export class LinkFormatter {
   container: Container
   replayUrl: string = ""
-  hiScoreUrl = "https://scoreboard-tailuge.vercel.app/hiscore.html"
+  hiScoreUrl = (globalThis.location?.origin || "http://localhost") + "/index.html"
 
   constructor(container: Container) {
     this.container = container

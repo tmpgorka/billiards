@@ -26,6 +26,7 @@ export default tseslint.config(
     ignores: [
       "dist/*",
       "!dist/picker.html",
+      "deploy/messaging/**",
       "node_modules/**",
       "webpack.config.js",
       "jest.config.js",

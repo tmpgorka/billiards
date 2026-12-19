@@ -42,7 +42,6 @@ export class LobbyIndicator {
   private readonly ruleType: string
   private readonly tableSize: number
   private readonly freeAim: boolean
-  private static readonly NCHAN_URL = "https://billiards-network.onrender.com"
   private readonly messagingUrl: string
   private currentTableId: string | null = null
   private readonly replayMode: boolean
@@ -86,7 +85,7 @@ export class LobbyIndicator {
     const httpProtocol = isInsecure ? "http" : "https"
     this.messagingUrl = messagingUrl
       ? `${httpProtocol}://${messagingUrl.replace(/^(https?|wss?):\/\//, "")}`
-      : LobbyIndicator.NCHAN_URL
+      : (globalThis.location?.origin || "http://localhost")
     this.isSpectator = Session.getInstance().spectator
     this.userName = Session.getInstance().playername || "Anon"
     this.tableSize = parseFloat(

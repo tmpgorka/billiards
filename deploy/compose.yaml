@@ -1,0 +1,26 @@
+name: billiards
+services:
+  nchan:
+    healthcheck:
+      test: [CMD, wget, -q, --spider, http://127.0.0.1:8080/health]
+      interval: 15s
+      start_period: 10s
+    build: ./messaging/docker
+    volumes: ['./nchan-local.conf:/etc/nginx/conf.d/default.conf:ro']
+    restart: unless-stopped
+  game:
+    restart: unless-stopped
+    build:
+      context: ..
+      dockerfile_inline: |
+        FROM node:26-alpine AS build
+        WORKDIR /app
+        RUN npm i -g @yarnpkg/cli-dist@4.9.1
+        COPY package.json yarn.lock .yarnrc.yml ./
+        RUN yarn install --immutable --mode=skip-build
+        COPY . .
+        RUN yarn build && node version-assets.cjs
+        FROM nginx:alpine
+        COPY --from=build /app/dist/ /usr/share/nginx/html/
+    volumes: ['./game-nginx.conf:/etc/nginx/conf.d/default.conf:ro']
+    ports: ["127.0.0.1:18088:80"]

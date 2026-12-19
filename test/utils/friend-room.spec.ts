@@ -2,6 +2,7 @@ import {
   friendMatchLink,
   inviteLink,
   normalizeNickname,
+  normalizeRoomTransport,
 } from "../../src/utils/friend-room"
 
 const room = "1a".repeat(16)
@@ -95,4 +96,52 @@ test("limited guides are optional and have their own limit on both seats", () =>
   )
   expect(always.searchParams.get("advancedAim")).toBe("true")
   expect(always.searchParams.has("guideLimit")).toBe(false)
+})
+
+test.each([
+  ["https://192.168.1.109:18088", "wss://192.168.1.109:18088"],
+  ["https://10.0.0.20:18088", "wss://10.0.0.20:18088"],
+  ["https://172.31.1.5", "wss://172.31.1.5"],
+  ["https://100.123.2.69:18088", "wss://100.123.2.69:18088"],
+  ["https://newpbz:18088", "wss://newpbz:18088"],
+  ["https://newpbz.example.ts.net", "wss://newpbz.example.ts.net"],
+  ["https://pool.pbz.pp.ua", "wss://pool.pbz.pp.ua"],
+  ["http://localhost:18088", "ws://localhost:18088"],
+  ["https://game.example", "wss://game.example"],
+])("friend room transport for %s", (base, expected) => {
+  const invite = inviteLink(new URL(base), room, "eightball")
+  for (const host of [true, false]) {
+    const game = friendMatchLink(invite, "玩家", host)
+    expect(game.searchParams.get("websocketserver")).toBe(expected)
+  }
+})
+
+test("HTTP LAN rooms use the page host and port for both seats", () => {
+  const page = new URL("https://192.168.1.109:18088/room.html")
+  page.protocol = "http:"
+  const invite = inviteLink(page, room, "eightball")
+  for (const host of [true, false]) {
+    const game = friendMatchLink(invite, "玩家", host)
+    const server = new URL(game.searchParams.get("websocketserver")!)
+    expect(server.protocol).toBe("ws:")
+    expect(server.host).toBe(page.host)
+  }
+})
+
+test("old game links cannot split the two seats across different relays", () => {
+  const invite = inviteLink(new URL("https://pool.pbz.pp.ua/room.html"), room, "eightball", true, false, 10, 3)
+  for (const host of [true, false]) {
+    const game = friendMatchLink(invite, host ? "房主" : "朋友", host)
+    const expected = game.href
+    game.searchParams.set("websocketserver", "wss://old.example")
+    game.searchParams.set("lobbyUrl", "https://old.example")
+    normalizeRoomTransport(game)
+    expect(game.href).toBe(expected)
+  }
+})
+
+test("single-player links stay offline", () => {
+  const page = new URL("https://pool.pbz.pp.ua/index.html?ruletype=eightball")
+  normalizeRoomTransport(page)
+  expect(page.searchParams.has("websocketserver")).toBe(false)
 })

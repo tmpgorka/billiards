@@ -116,6 +116,7 @@ export class End extends Controller {
     }
     if (
       this.result &&
+      !this.container.friendRoom &&
       this.container.scoreReporter &&
       (MatchResultHelper.isWinner(this.result) ||
         this.container.isSinglePlayer ||
@@ -143,7 +144,7 @@ export class End extends Controller {
     this.container.notification?.updateHighBreaks(highBreaks)
 
     const topBreak = highBreaks[0]
-    if (topBreak && this.result && !Session.isSpectator()) {
+    if (!this.container.friendRoom && topBreak && this.result && !Session.isSpectator()) {
       const session = Session.getInstance()
       HiScoreUploader.upload({
         playername: session.playername,

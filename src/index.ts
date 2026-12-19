@@ -1,6 +1,6 @@
 import { localizeGameControls } from "./utils/i18n"
 import { BrowserContainer } from "./container/browsercontainer"
-import { logusage } from "./utils/usage"
+import { normalizeRoomTransport } from "./utils/friend-room"
 import { AngleInput } from "./view/dom/angleinput"
 import { getCanvas } from "./utils/dom"
 import { VERSION } from "./utils/version"
@@ -16,8 +16,10 @@ function initialise() {
   console.log(globalThis.location.href)
   localizeGameControls(document)
   const canvas3d = getCanvas("viewP1")!
-  const params = new URLSearchParams(location.search)
+  const page = new URL(location.href)
+  normalizeRoomTransport(page)
+  if (page.href !== location.href) history.replaceState(history.state, "", page)
+  const params = page.searchParams
   const browserContainer = new BrowserContainer(canvas3d, params)
   browserContainer.start()
-  logusage()
 }

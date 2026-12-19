@@ -46,12 +46,20 @@ export function inviteLink(
     url.searchParams.set("trialShots", "true")
     url.searchParams.set("trialLimit", String(trialLimit(String(limit))))
   }
-  // Allow the same local messaging override as the existing two-tab entry.
-  if (["localhost", "127.0.0.1"].includes(page.hostname)) {
-    const server = page.searchParams.get("websocketserver")
-    if (server) url.searchParams.set("websocketserver", server)
-  }
   return url
+}
+
+export function roomServer(page: URL) {
+  return `${page.protocol === "https:" ? "wss" : "ws"}://${page.host}`
+}
+
+// Old links may point at a different relay. Both seats must use this origin.
+export function normalizeRoomTransport(page: URL) {
+  const params = page.searchParams
+  if (params.get("friendRoom") !== "true" && !params.has("websocketserver"))
+    return
+  params.delete("lobbyUrl")
+  params.set("websocketserver", roomServer(page))
 }
 
 export function friendMatchLink(
@@ -63,10 +71,7 @@ export function friendMatchLink(
   if (!room) throw new Error("Invalid friend room")
   const rule = invite.searchParams.get("ruletype") ?? ""
   const game = new URL("index.html", invite)
-  const local = ["localhost", "127.0.0.1"].includes(invite.hostname)
-  const server =
-    (local && invite.searchParams.get("websocketserver")) ||
-    (local ? "ws://localhost" : "wss://billiards-network.onrender.com")
+  const server = roomServer(invite)
   game.search = new URLSearchParams({
     friendRoom: "true",
     tableId: room,

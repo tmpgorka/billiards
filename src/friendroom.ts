@@ -63,16 +63,30 @@ function describe(url: URL) {
     .join(" · ")
 }
 
-document.querySelector("#copy")!.addEventListener("click", async () => {
+async function copyInvite() {
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(share.value)
+      return true
+    } catch {
+      // Clipboard permissions may be denied even on localhost.
+    }
+  }
+
+  // HTTP LAN pages need a synchronous copy during the user's click.
+  share.focus()
   share.select()
   try {
-    await navigator.clipboard.writeText(share.value)
-    feedback.textContent = "已複製邀請連結"
+    return document.execCommand("copy")
   } catch {
-    share.focus()
-    share.select()
-    feedback.textContent = "已選取連結，請手動複製。"
+    return false
   }
+}
+
+document.querySelector("#copy")!.addEventListener("click", async () => {
+  feedback.textContent = (await copyInvite())
+    ? "已複製邀請連結"
+    : "已選取連結，請手動複製。"
 })
 
 document.querySelector("#edit")!.addEventListener("click", () => {

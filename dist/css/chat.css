@@ -98,7 +98,14 @@
 
 @media (width <= 600px) {
   #inputTextDiv {
-    inset-inline: 8px;
+    left: 8px;
+  }
+}
+
+@media (pointer: coarse), (width <= 600px) {
+  #inputTextDiv #inputClose {
+    min-width: 40px;
+    min-height: 40px;
   }
 }
 

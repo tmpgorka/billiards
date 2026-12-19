@@ -28,14 +28,14 @@ describe("gameOverButtons", () => {
   })
 
   describe("lobby URL", () => {
-    it("uses the lobby page with the tournament id", () => {
+    it("uses the self-hosted room page with the tournament id", () => {
       expect(getLobbyUrl("tournament/123")).toBe(
-        "http://localhost/lobby.html?tournamentId=tournament%2F123"
+        "http://localhost/room.html?tournamentId=tournament%2F123"
       )
     })
 
-    it("uses the lobby page without a tournament id", () => {
-      expect(getLobbyUrl()).toBe("http://localhost/lobby.html")
+    it("uses the self-hosted room page without a tournament id", () => {
+      expect(getLobbyUrl()).toBe("http://localhost/room.html")
     })
 
     it("uses only the arena button when a tournament id is present", () => {

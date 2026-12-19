@@ -2,7 +2,6 @@
 import { MatchResult } from "./matchresult"
 import { ARENA_BASE_URL } from "./constants"
 import { t } from "../../utils/i18n"
-import { logusage } from "../../utils/usage"
 
 /** Each upload is a single attempt with this timeout. */
 const UPLOAD_TIMEOUT_MS = 15000
@@ -21,7 +20,6 @@ export class ScoreReporter {
       console.log("Skipping match result upload for Alice/Bob")
       return
     }
-    logusage("complete")
 
     const url = `${this.baseURL}/api/match-results`
     const controller = new AbortController()
